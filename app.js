@@ -750,6 +750,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         document.getElementById('a4-box-2').className = 'diag-box';
         document.getElementById('a4-box-2').innerHTML = '开启上方「福利第二定理政策模拟器」可在契约曲线上任选目标配置 $X^\\star$ 并计算所需的一次性财富转移额度。';
+        renderMath(document.getElementById('a4-box-2'));
       }
 
       document.getElementById('a4-box-1').className = 'diag-box highlight-ok';

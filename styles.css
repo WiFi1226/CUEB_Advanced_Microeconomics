@@ -116,6 +116,7 @@ body {
 .main {
   margin-left: var(--sidebar-w);
   flex: 1;
+  min-width: 0;
   max-width: 1180px;
   padding: 28px 36px 80px;
 }
@@ -315,6 +316,8 @@ body {
   grid-template-columns: 1.25fr 1fr;
 }
 
+.lab-body > *, .dual-grid > * { min-width: 0; }
+
 .lab-body.dual-canvases {
   grid-template-columns: 1fr 1fr;
 }
@@ -357,7 +360,7 @@ body {
   font-size: 13px;
 }
 .ctrl-row label { font-weight: 600; min-width: 118px; }
-.ctrl-row input[type="range"] { flex: 1; }
+.ctrl-row input[type="range"] { flex: 1; min-width: 0; }
 .ctrl-val {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12.5px;
