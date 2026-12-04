@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. KaTeX 公式渲染
   const katexOpts = {
     delimiters: [
       { left: '$$', right: '$$', display: true },
@@ -14,36 +13,59 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   renderMath(document.body);
 
-  // 2. 折叠面板（证明与经济学翻译）
-  document.querySelectorAll('.toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = document.getElementById(btn.dataset.target);
-      if (!target) return;
-      const isOpen = target.classList.toggle('open');
-      btn.classList.toggle('open', isOpen);
-    });
-  });
-
-  // 3. 侧边导航高亮与移动端抽屉
+  // ==================== 1. SPA 四幕切换与侧边栏联动 ====================
+  const actPanels = document.querySelectorAll('.act-panel');
+  const actTabs = document.querySelectorAll('.act-tab');
+  const navActBtns = document.querySelectorAll('.nav-act-btn');
+  const navSubLinks = document.querySelectorAll('.nav-sub a');
   const sidebar = document.getElementById('sidebar');
-  const mobileToggle = document.getElementById('mobileToggle');
-  mobileToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+  document.getElementById('mobileToggle').addEventListener('click', () => sidebar.classList.toggle('open'));
 
-  const navLinks = Array.from(document.querySelectorAll('#navList a'));
-  navLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      navLinks.forEach(l => l.classList.remove('active'));
-      link.classList.add('active');
-      if (window.innerWidth <= 960) sidebar.classList.remove('open');
+  function switchAct(actId, scrollToId = null) {
+    actPanels.forEach(p => p.classList.toggle('active', p.id === actId));
+    actTabs.forEach(t => t.classList.toggle('active', t.dataset.act === actId));
+    navActBtns.forEach(b => b.classList.toggle('active', b.dataset.act === actId));
+
+    // 切换后重绘可见画布
+    setTimeout(() => {
+      drawAll();
+      if (scrollToId) {
+        const target = document.getElementById(scrollToId);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          target.classList.add('highlight-flash');
+          setTimeout(() => target.classList.remove('highlight-flash'), 1200);
+        }
+      }
+    }, 30);
+  }
+
+  actTabs.forEach(t => t.addEventListener('click', () => switchAct(t.dataset.act)));
+  navActBtns.forEach(b => b.addEventListener('click', () => switchAct(b.dataset.act)));
+  navSubLinks.forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      navSubLinks.forEach(l => l.classList.remove('active'));
+      a.classList.add('active');
+      const targetId = a.getAttribute('href').slice(1);
+      switchAct(a.dataset.act, targetId);
+      if (window.innerWidth <= 980) sidebar.classList.remove('open');
     });
   });
 
-  // HiDPI Canvas 辅助函数
-  function setupCanvas(canvas) {
+  // 手风琴抽屉
+  document.querySelectorAll('.acc-head').forEach(head => {
+    head.addEventListener('click', () => {
+      head.parentElement.classList.toggle('open');
+    });
+  });
+
+  // HiDPI Canvas 辅助
+  function setupCanvas(canvas, defaultW = 560, defaultH = 360) {
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
-    const w = rect.width || 560;
-    const h = rect.height || 360;
+    const w = rect.width > 10 ? rect.width : defaultW;
+    const h = rect.height > 10 ? rect.height : defaultH;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -53,771 +75,759 @@ document.addEventListener('DOMContentLoaded', () => {
     return { ctx, w, h };
   }
 
-  function setDiag(id, statusText, level) {
+  function setDiag(id, text, cls) {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.remove('ok', 'bad', 'warn');
-    if (level) el.classList.add(level);
+    if (cls) el.classList.add(cls);
     const st = el.querySelector('.diag-status');
-    if (st) st.textContent = statusText;
+    if (st) st.textContent = text;
   }
 
-  // =========================================================================
-  // 交互实验 1：预算集拓扑与紧性诊断器
-  // =========================================================================
-  const lab1 = {
-    canvas: document.getElementById('canvasLab1'),
-    p1: 1.0,
-    p2: 1.0,
-    w: 4.0,
-    eps: 0.45,
-    isClosed: true, // true: <= , false: <
-    x0: { x: 1.8, y: 1.5 },
-    dragging: false,
-    maxCoord: 8
-  };
-
-  function l1ToPx(x, y, w, h) {
-    const pad = 42;
-    const size = Math.min(w - pad * 2, h - pad * 2);
-    const ox = pad + 10;
-    const oy = h - pad;
-    return {
-      px: ox + (x / lab1.maxCoord) * size,
-      py: oy - (y / lab1.maxCoord) * size,
-      ox, oy, size
-    };
-  }
-
-  function l1FromPx(px, py, w, h) {
-    const pad = 42;
-    const size = Math.min(w - pad * 2, h - pad * 2);
-    const ox = pad + 10;
-    const oy = h - pad;
-    return {
-      x: ((px - ox) / size) * lab1.maxCoord,
-      y: ((oy - py) / size) * lab1.maxCoord
-    };
-  }
-
-  function drawLab1() {
-    const { ctx, w, h } = setupCanvas(lab1.canvas);
+  // ==================== 第一幕：UMP / EMP 小型同步预览 ====================
+  function drawMiniDual(canvasId, isPrimal) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas, 420, 180);
     ctx.clearRect(0, 0, w, h);
-    const { ox, oy, size } = l1ToPx(0, 0, w, h);
-    const scale = size / lab1.maxCoord;
-
-    // 网格
-    ctx.strokeStyle = '#ece9e0';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= lab1.maxCoord; i++) {
-      const gx = ox + i * scale;
-      const gy = oy - i * scale;
-      ctx.beginPath(); ctx.moveTo(gx, oy); ctx.lineTo(gx, oy - size); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + size, gy); ctx.stroke();
-    }
-
-    // 绘制预算集阴影区域 (在 [0, maxCoord]^2 内裁剪)
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(ox, oy - size, size, size);
-    ctx.clip();
-
-    const p1 = lab1.p1, p2 = lab1.p2, W = lab1.w;
-    ctx.fillStyle = 'rgba(29, 78, 216, 0.14)';
-    ctx.beginPath();
-    if (p1 === 0 && p2 === 0) {
-      ctx.rect(ox, oy - size, size, size);
-    } else if (p1 === 0) {
-      const ymax = Math.min(lab1.maxCoord, W / p2);
-      ctx.rect(ox, oy - ymax * scale, size, ymax * scale);
-    } else if (p2 === 0) {
-      const xmax = Math.min(lab1.maxCoord, W / p1);
-      ctx.rect(ox, oy - size, xmax * scale, size);
-    } else {
-      const xInt = W / p1;
-      const yInt = W / p2;
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(ox + xInt * scale, oy);
-      ctx.lineTo(ox, oy - yInt * scale);
-      ctx.closePath();
-    }
-    ctx.fill();
-
-    // 预算边界线
-    ctx.strokeStyle = '#1d4ed8';
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash(lab1.isClosed ? [] : [6, 5]);
-    ctx.beginPath();
-    if (p1 === 0 && p2 > 0) {
-      const ymax = W / p2;
-      ctx.moveTo(ox, oy - ymax * scale);
-      ctx.lineTo(ox + size, oy - ymax * scale);
-    } else if (p2 === 0 && p1 > 0) {
-      const xmax = W / p1;
-      ctx.moveTo(ox + xmax * scale, oy);
-      ctx.lineTo(ox + xmax * scale, oy - size);
-    } else if (p1 > 0 && p2 > 0) {
-      ctx.moveTo(ox + (W / p1) * scale, oy);
-      ctx.lineTo(ox, oy - (W / p2) * scale);
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
+    const pad = 26, ox = pad + 8, oy = h - pad;
+    const sx = (w - pad * 2) / 10, sy = (h - pad * 2) / 10;
+    const toPx = (x, y) => ({ px: ox + x * sx, py: oy - y * sy });
 
     // 坐标轴
-    ctx.strokeStyle = '#1e242b';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(ox, oy - size - 8);
-    ctx.lineTo(ox, oy);
-    ctx.lineTo(ox + size + 8, oy);
-    ctx.stroke();
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(ox, oy - 9.5 * sy); ctx.lineTo(ox, oy); ctx.lineTo(ox + 9.5 * sx, oy); ctx.stroke();
 
-    ctx.fillStyle = '#1e242b';
-    ctx.font = '12px ui-monospace, monospace';
-    ctx.fillText('0', ox - 14, oy + 14);
-    ctx.fillText('x₁', ox + size + 12, oy + 4);
-    ctx.fillText('x₂', ox - 6, oy - size - 14);
-    for (let i = 2; i <= lab1.maxCoord; i += 2) {
-      ctx.fillText(String(i), ox + i * scale - 4, oy + 16);
-      ctx.fillText(String(i), ox - 18, oy - i * scale + 4);
-    }
-
-    // 测试点 x0 与 epsilon-开球
-    const pt = l1ToPx(lab1.x0.x, lab1.x0.y, w, h);
-    const rPx = lab1.eps * scale;
-
-    // 判定点与开球状态
-    const x = lab1.x0.x, y = lab1.x0.y;
-    const inNonNeg = x >= 0 && y >= 0;
-    const cost = p1 * x + p2 * y;
-    const inBudget = inNonNeg && (lab1.isClosed ? cost <= W + 1e-9 : cost < W - 1e-9);
-
-    // 距离预算线与坐标轴的距离
-    const normP = Math.hypot(p1, p2);
-    const distToLine = normP > 0 ? (W - cost) / normP : Infinity;
-    const ballInside = x > lab1.eps && y > lab1.eps && (normP === 0 || distToLine > lab1.eps);
-
-    ctx.fillStyle = ballInside ? 'rgba(21, 128, 61, 0.16)' : 'rgba(185, 28, 28, 0.15)';
-    ctx.strokeStyle = ballInside ? '#15803d' : '#b91c1c';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.arc(pt.px, pt.py, rPx, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = inBudget ? '#15803d' : '#b91c1c';
-    ctx.beginPath();
-    ctx.arc(pt.px, pt.py, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#1e242b';
-    ctx.font = '600 12px sans-serif';
-    ctx.fillText(`x⁰(${x.toFixed(2)}, ${y.toFixed(2)})`, pt.px + 8, pt.py - 8);
-
-    // 更新诊断面板
-    const isBounded = p1 > 0 && p2 > 0;
-    const isClosedSet = lab1.isClosed; // 含坐标轴 x1>=0, x2>=0 与 <= 闭半空间
-    // 注意：在 R^2 中，即使约束为 < w，因为有 x1>=0, x2>=0 边界，集合既非开集也非闭集（在 R_+^2 相对拓扑中才是开集）
-    const isOpenInR2 = false;
-    const isCompact = isClosedSet && isBounded;
-
-    setDiag('l1-d-open', isOpenInR2 ? '是' : (lab1.isClosed ? '否（含边界）' : '否（含坐标轴边界）'), 'warn');
-    setDiag('l1-d-closed', isClosedSet ? '是（闭半空间交集）' : '否（缺少 p·x=w 边界）', isClosedSet ? 'ok' : 'bad');
-    setDiag('l1-d-bounded', isBounded ? '是（p₁>0 且 p₂>0）' : '否（存在免费商品，无界）', isBounded ? 'ok' : 'bad');
-    setDiag('l1-d-compact', isCompact ? '是（Heine–Borel 成立）' : '否（不满足紧性）', isCompact ? 'ok' : 'bad');
-
-    const wBox = document.getElementById('l1-d-weierstrass');
-    if (isCompact) {
-      wBox.className = 'diag-box highlight-ok';
-      wBox.innerHTML = `<strong>Weierstrass 极值定理成立：</strong> 预算集非空、闭且有界（紧集）。对于连续效用如 $u=x_1+x_2$，最大值为 $\\max(w/p_1, w/p_2)=${Math.max(W/p1, W/p2).toFixed(2)}$，必在角点处取到。`;
-    } else if (!isBounded) {
-      wBox.className = 'diag-box highlight-bad';
-      wBox.innerHTML = `<strong>Weierstrass 定理失效（无界）：</strong> 因为 ${p1 === 0 ? 'p₁=0' : 'p₂=0'}，消费量可趋向 $+\\infty$。若 $u=x_1+x_2$，效用无上界，最优解不存在！`;
-    } else {
-      wBox.className = 'diag-box highlight-bad';
-      wBox.innerHTML = `<strong>Weierstrass 定理失效（非闭集）：</strong> 严格不等式 $p\\cdot x < w$ 丢掉了预算线边界。序列可无限逼近预算线但无法取到上确界，最优解不存在！`;
-    }
-
-    const bBox = document.getElementById('l1-d-ball');
-    bBox.innerHTML = `<strong>测试点 $x^0=(${x.toFixed(2)}, ${y.toFixed(2)})$ 诊断：</strong> 支出 $p\\cdot x^0 = ${cost.toFixed(2)}$（财富 $w=${W.toFixed(1)}$）。${
-      !inBudget ? '点在预算集<strong>外部</strong>。' :
-      ballInside ? '$B_\\epsilon(x^0) \\subseteq B(p,w)$，当前为预算集的<strong>内点</strong>。' :
-      '$B_\\epsilon(x^0)$ 溢出边界，靠近或位于<strong>边界</strong>上。'
-    }`;
-    renderMath(wBox);
-    renderMath(bBox);
-  }
-
-  // Lab 1 事件绑定
-  ['l1-p1', 'l1-p2', 'l1-w', 'l1-eps'].forEach(id => {
-    const el = document.getElementById(id);
-    el.addEventListener('input', () => {
-      const val = parseFloat(el.value);
-      document.getElementById(id + '-val').textContent = val.toFixed(id === 'l1-eps' ? 2 : 1);
-      if (id === 'l1-p1') lab1.p1 = val;
-      if (id === 'l1-p2') lab1.p2 = val;
-      if (id === 'l1-w') lab1.w = val;
-      if (id === 'l1-eps') lab1.eps = val;
-      drawLab1();
-    });
-  });
-
-  document.getElementById('l1-le').addEventListener('click', () => {
-    lab1.isClosed = true;
-    document.getElementById('l1-le').classList.add('active');
-    document.getElementById('l1-lt').classList.remove('active');
-    drawLab1();
-  });
-  document.getElementById('l1-lt').addEventListener('click', () => {
-    lab1.isClosed = false;
-    document.getElementById('l1-lt').classList.add('active');
-    document.getElementById('l1-le').classList.remove('active');
-    drawLab1();
-  });
-
-  function updateL1Point(e) {
-    const rect = lab1.canvas.getBoundingClientRect();
-    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-    const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
-    const pt = l1FromPx(cx, cy, rect.width, rect.height);
-    lab1.x0.x = Math.max(-0.5, Math.min(lab1.maxCoord, pt.x));
-    lab1.x0.y = Math.max(-0.5, Math.min(lab1.maxCoord, pt.y));
-    drawLab1();
-  }
-  lab1.canvas.addEventListener('mousedown', e => { lab1.dragging = true; updateL1Point(e); });
-  window.addEventListener('mousemove', e => { if (lab1.dragging) updateL1Point(e); });
-  window.addEventListener('mouseup', () => { lab1.dragging = false; });
-
-  // =========================================================================
-  // 交互实验 2：凹函数 vs. 拟凹函数对比实验室
-  // =========================================================================
-  const lab2 = {
-    canvas: document.getElementById('canvasLab2'),
-    mode: 'A', // 'A' or 'B'
-    fn: 'x3',  // 'x3' | 'ln' | 'x2'
-    x1: -0.6,
-    x2: 1.4,
-    t: 0.5,
-    y0: 0.5,
-    bx1: 1.0,
-    bx2: 1.0,
-    draggingB: false
-  };
-
-  function evalFn(fn, x) {
-    if (fn === 'x3') return x * x * x;
-    if (fn === 'ln') return x > -0.95 ? Math.log(x + 1) : NaN;
-    return x * x;
-  }
-
-  function drawLab2() {
-    const { ctx, w, h } = setupCanvas(lab2.canvas);
-    ctx.clearRect(0, 0, w, h);
-    if (lab2.mode === 'A') {
-      drawLab2ModeA(ctx, w, h);
-    } else {
-      drawLab2ModeB(ctx, w, h);
-    }
-    renderMath(document.getElementById('l2-d-detail1'));
-    renderMath(document.getElementById('l2-d-detail2'));
-  }
-
-  function drawLab2ModeA(ctx, w, h) {
-    const padL = 46, padR = 24, padT = 24, padB = 34;
-    const pw = w - padL - padR, ph = h - padT - padB;
-    const xmin = lab2.fn === 'ln' ? -0.9 : -1.8, xmax = 2.0;
-    const ymin = -3.0, ymax = 4.5;
-
-    const toPx = (x, y) => ({
-      px: padL + ((x - xmin) / (xmax - xmin)) * pw,
-      py: padT + ((ymax - y) / (ymax - ymin)) * ph
-    });
-
-    // 坐标轴
-    const origin = toPx(0, 0);
-    ctx.strokeStyle = '#e5e2d8';
-    ctx.lineWidth = 1;
-    for (let gx = Math.ceil(xmin); gx <= Math.floor(xmax); gx++) {
-      const p = toPx(gx, 0);
-      ctx.beginPath(); ctx.moveTo(p.px, padT); ctx.lineTo(p.px, h - padB); ctx.stroke();
-    }
-    for (let gy = -2; gy <= 4; gy++) {
-      const p = toPx(0, gy);
-      ctx.beginPath(); ctx.moveTo(padL, p.py); ctx.lineTo(w - padR, p.py); ctx.stroke();
-    }
-
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(padL, origin.py); ctx.lineTo(w - padR, origin.py);
-    ctx.moveTo(origin.px, padT); ctx.lineTo(origin.px, h - padB);
-    ctx.stroke();
-
-    // 水平线 y0 与上水平集 S(y0) 高亮
-    const pY0 = toPx(0, lab2.y0);
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(padL, pY0.py); ctx.lineTo(w - padR, pY0.py); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#b45309';
-    ctx.font = '12px monospace';
-    ctx.fillText(`y₀=${lab2.y0.toFixed(1)}`, padL + 4, pY0.py - 5);
-
-    // 标记上水平集 S(y0) 在 x 轴上的投影
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = 'rgba(217, 119, 6, 0.45)';
-    let inSeg = false;
-    ctx.beginPath();
-    for (let i = 0; i <= 200; i++) {
-      const x = xmin + (i / 200) * (xmax - xmin);
-      const y = evalFn(lab2.fn, x);
-      const px = toPx(x, 0).px;
-      if (!isNaN(y) && y >= lab2.y0) {
-        if (!inSeg) { ctx.moveTo(px, origin.py); inSeg = true; }
-        else ctx.lineTo(px, origin.py);
-      } else {
-        inSeg = false;
+    // 切点 (4, 4)
+    const drawIC = (uVal, color, lw) => {
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+      let st = false;
+      for (let x = 1.2; x <= 9.2; x += 0.2) {
+        const y = uVal / x;
+        if (y > 9.2) continue;
+        const p = toPx(x, y);
+        if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
       }
-    }
-    ctx.stroke();
+      ctx.stroke();
+    };
+    const drawBudget = (W, color, lw, dash = []) => {
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+      const p1 = toPx(W, 0), p2 = toPx(0, W);
+      ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py); ctx.stroke();
+      ctx.setLineDash([]);
+    };
 
-    // 函数曲线
-    ctx.strokeStyle = '#1d4ed8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i <= 240; i++) {
-      const x = xmin + (i / 240) * (xmax - xmin);
-      const y = evalFn(lab2.fn, x);
-      if (isNaN(y) || y < ymin - 1 || y > ymax + 1) { started = false; continue; }
-      const p = toPx(x, y);
-      if (!started) { ctx.moveTo(p.px, p.py); started = true; }
-      else ctx.lineTo(p.px, p.py);
-    }
-    ctx.stroke();
-
-    // 弦线与凸组合点
-    const x1 = Math.max(xmin + 0.05, lab2.x1);
-    const x2 = Math.max(xmin + 0.05, lab2.x2);
-    const y1 = evalFn(lab2.fn, x1);
-    const y2 = evalFn(lab2.fn, x2);
-    const xm = lab2.t * x1 + (1 - lab2.t) * x2;
-    const fxm = evalFn(lab2.fn, xm);
-    const chordY = lab2.t * y1 + (1 - lab2.t) * y2;
-
-    const P1 = toPx(x1, y1), P2 = toPx(x2, y2);
-    const PmCurve = toPx(xm, fxm), PmChord = toPx(xm, chordY);
-
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(P1.px, P1.py); ctx.lineTo(P2.px, P2.py); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 垂直差值线
-    ctx.strokeStyle = fxm >= chordY - 1e-6 ? '#15803d' : '#b91c1c';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(PmCurve.px, PmCurve.py); ctx.lineTo(PmChord.px, PmChord.py); ctx.stroke();
-
-    [P1, P2].forEach(P => {
-      ctx.fillStyle = '#1e242b';
-      ctx.beginPath(); ctx.arc(P.px, P.py, 5, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.fillStyle = '#15803d';
-    ctx.beginPath(); ctx.arc(PmCurve.px, PmCurve.py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath(); ctx.arc(PmChord.px, PmChord.py, 4.5, 0, Math.PI * 2); ctx.fill();
-
-    // 诊断面板更新
-    const concaveOk = fxm >= chordY - 1e-6;
-    const quasiOk = fxm >= Math.min(y1, y2) - 1e-6;
-    const globalQuasi = lab2.fn !== 'x2';
-
-    setDiag('l2-d-concave', concaveOk ? '当前弦线满足 (f ≥ 弦)' : '破坏 (f < 弦)', concaveOk ? 'ok' : 'bad');
-    setDiag('l2-d-quasi', globalQuasi ? '满足 (上水平集为凸区间)' : '破坏 (x² 上水平集为两段)', globalQuasi ? 'ok' : 'bad');
-
-    document.getElementById('l2-d-detail1').innerHTML =
-      `<strong>数值检验（$x_t = ${xm.toFixed(2)}$）：</strong><br>` +
-      `函数值 $f(x_t) = ${fxm.toFixed(3)}$，弦线高度 $t f(x^1)+(1-t)f(x^2) = ${chordY.toFixed(3)}$。<br>` +
-      `最小值门槛 $\\min\\{f(x^1), f(x^2)\\} = ${Math.min(y1, y2).toFixed(3)}$（${quasiOk ? '满足拟凹不等式' : '破坏拟凹不等式'}）。`;
-
-    const d2 = document.getElementById('l2-d-detail2');
-    if (lab2.fn === 'x3') {
-      d2.className = 'diag-box highlight-ok';
-      d2.innerHTML = `<strong>结论 ($f(x)=x^3$)：</strong> 是严格单调递增函数，在 $x>0$ 上严格凸（非凹），但任意上水平集 $[y_0^{1/3}, +\\infty)$ 均是凸集，故<strong>全局拟凹</strong>。`;
-    } else if (lab2.fn === 'ln') {
-      d2.className = 'diag-box highlight-ok';
-      d2.innerHTML = `<strong>结论 ($f(x)=\\ln(x+1)$)：</strong> 严格凹函数，因此必然也是<strong>严格拟凹函数</strong>，适合直接作为具有边际效用递减的效用切片。`;
+    if (isPrimal) {
+      drawIC(9, '#cbd5e1', 1.2);
+      drawIC(16, '#1d4ed8', 2.2);
+      drawIC(24, '#cbd5e1', 1.2);
+      drawBudget(8, '#1e242b', 2);
     } else {
-      d2.className = 'diag-box highlight-bad';
-      d2.innerHTML = `<strong>结论 ($f(x)=x^2$)：</strong> 严格凸函数。当 $y_0 > 0$ 时，上水平集 $(-\\infty,-\\sqrt{y_0}]\\cup[\\sqrt{y_0},+\\infty)$ 分裂为两段非凸集，<strong>既非凹也非拟凹</strong>！`;
+      drawBudget(6, '#cbd5e1', 1.2, [4, 3]);
+      drawBudget(8, '#0f766e', 2.2);
+      drawBudget(10, '#cbd5e1', 1.2, [4, 3]);
+      drawIC(16, '#1e242b', 2);
     }
+    const pt = toPx(4, 4);
+    ctx.fillStyle = isPrimal ? '#1d4ed8' : '#0f766e';
+    ctx.beginPath(); ctx.arc(pt.px, pt.py, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '11px sans-serif';
+    ctx.fillText(isPrimal ? 'x̄(p,w)' : 'h(p,u)', pt.px + 7, pt.py - 5);
   }
 
-  function drawLab2ModeB(ctx, w, h) {
-    const pad = 42;
-    const size = Math.min(w - pad * 2, h - pad * 2);
-    const ox = pad + 10, oy = h - pad;
-    const maxC = 4.5;
-    const scale = size / maxC;
-    const toPx = (x, y) => ({ px: ox + x * scale, py: oy - y * scale });
+  // ==================== 第一幕：动态外壳移动几何实验室 ====================
+  const act1State = { p1: 2.2, w: 10.0, alpha: 0.5, animStep: 4 }; // animStep 1..4
+
+  function drawAct1Main() {
+    const canvas = document.getElementById('canvasAct1Main');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas, 580, 370);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = 42, ox = pad + 10, oy = h - pad;
+    const maxC = 13;
+    const sx = (w - pad * 2 - 10) / maxC, sy = (h - pad * 2) / maxC;
+    const toPx = (x, y) => ({ px: ox + x * sx, py: oy - y * sy });
+
+    const { p1, w: W, alpha, animStep } = act1State;
+    const p1_0 = 1.0, p2 = 1.0;
+
+    // 解析计算 A, C, B, D
+    const A = { x: (alpha * W) / p1_0, y: ((1 - alpha) * W) / p2 };
+    const C = { x: (alpha * W) / p1, y: ((1 - alpha) * W) / p2 };
+    const u0 = Math.pow(A.x, alpha) * Math.pow(A.y, 1 - alpha);
+    const e10 = u0 * Math.pow(p1 / alpha, alpha) * Math.pow(p2 / (1 - alpha), 1 - alpha);
+    const B = { x: (alpha * e10) / p1, y: ((1 - alpha) * e10) / p2 };
+
+    const u1 = Math.pow(C.x, alpha) * Math.pow(C.y, 1 - alpha);
+    const e01 = u1 * Math.pow(p1_0 / alpha, alpha) * Math.pow(p2 / (1 - alpha), 1 - alpha);
+    const D = { x: (alpha * e01) / p1_0, y: ((1 - alpha) * e01) / p2 };
 
     // 坐标轴
-    ctx.strokeStyle = '#1e242b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(ox, oy - size - 6); ctx.lineTo(ox, oy); ctx.lineTo(ox + size + 6, oy);
-    ctx.stroke();
-    ctx.fillStyle = '#1e242b';
-    ctx.font = '12px monospace';
-    ctx.fillText('x₁', ox + size + 10, oy + 4);
-    ctx.fillText('x₂', ox - 6, oy - size - 10);
+    ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ox, oy - maxC * sy); ctx.lineTo(ox, oy); ctx.lineTo(ox + maxC * sx, oy); ctx.stroke();
+    ctx.fillStyle = '#1e242b'; ctx.font = '12px monospace';
+    ctx.fillText('x₁', ox + maxC * sx + 6, oy + 4);
+    ctx.fillText('x₂', ox - 8, oy - maxC * sy - 6);
 
-    const x1 = lab2.bx1, x2 = lab2.bx2;
-    const uVal = (x1 + 1) * (x2 + 1);
-    const vVal = (x1 + 1) * x2;
-
-    // 绘制 u(x1,x2) = uVal 无差异曲线 (蓝色)
-    ctx.strokeStyle = '#1d4ed8';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    let st = false;
-    for (let i = 0; i <= 200; i++) {
-      const tx = (i / 200) * maxC;
-      const ty = uVal / (tx + 1) - 1;
-      if (ty < 0 || ty > maxC) { st = false; continue; }
-      const p = toPx(tx, ty);
-      if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
+    // CV & EV 竖轴高亮色带
+    if (animStep >= 3) {
+      const pW = toPx(0, W), pE10 = toPx(0, Math.min(maxC, e10));
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.22)';
+      ctx.fillRect(ox - 10, pE10.py, 10, pW.py - pE10.py);
     }
-    ctx.stroke();
-
-    // 绘制 v(x1,x2) = vVal 无差异曲线 (琥珀色)
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    st = false;
-    for (let i = 0; i <= 200; i++) {
-      const tx = (i / 200) * maxC;
-      const ty = vVal / (tx + 1);
-      if (ty < 0 || ty > maxC) { st = false; continue; }
-      const p = toPx(tx, ty);
-      if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
+    if (animStep >= 4) {
+      const pW = toPx(0, W), pE01 = toPx(0, e01);
+      ctx.fillStyle = 'rgba(21, 128, 61, 0.22)';
+      ctx.fillRect(ox - 10, pW.py, 10, pE01.py - pW.py);
     }
-    ctx.stroke();
 
-    // 切线
-    const mrsU = (x2 + 1) / (x1 + 1);
-    const mrsV = x2 / (x1 + 1);
-    const pt = toPx(x1, x2);
+    // 绘制无差异曲线 u0 与 u1
+    const drawIC = (uVal, color, lw) => {
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+      let st = false;
+      for (let x = 0.25; x <= maxC; x += 0.12) {
+        const y = Math.pow(uVal / Math.pow(x, alpha), 1 / (1 - alpha));
+        if (y > maxC || y < 0) { st = false; continue; }
+        const p = toPx(x, y);
+        if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+    };
+    drawIC(u0, '#1d4ed8', 2.0);
+    if (animStep >= 2) drawIC(u1, '#b45309', 2.0);
 
-    const drawTangent = (slope, color) => {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([4, 4]);
-      const pA = toPx(x1 - 0.8, x2 + slope * 0.8);
-      const pB = toPx(x1 + 0.8, x2 - slope * 0.8);
+    // 绘制预算线
+    const drawLine = (inc, price1, color, lw, dash = []) => {
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+      const pA = toPx(Math.min(maxC, inc / price1), Math.max(0, (inc - price1 * Math.min(maxC, inc / price1)) / p2));
+      const pB = toPx(0, Math.min(maxC, inc / p2));
       ctx.beginPath(); ctx.moveTo(pA.px, pA.py); ctx.lineTo(pB.px, pB.py); ctx.stroke();
       ctx.setLineDash([]);
     };
-    drawTangent(mrsU, '#1d4ed8');
-    drawTangent(mrsV, '#d97706');
+    drawLine(W, p1_0, '#1e242b', 1.8); // 初始预算线
+    if (animStep >= 2) drawLine(W, p1, '#b91c1c', 1.8); // 新预算线
+    if (animStep >= 3) drawLine(e10, p1, '#15803d', 1.6, [5, 4]); // Hicks 补偿预算线
+    if (animStep >= 4) drawLine(e01, p1_0, '#0f766e', 1.6, [5, 4]); // 等价预算线
 
-    ctx.fillStyle = '#1e242b';
-    ctx.beginPath(); ctx.arc(pt.px, pt.py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText(`(${x1.toFixed(1)}, ${x2.toFixed(1)})`, pt.px + 8, pt.py - 8);
+    // 底部水平位移标尺 (SE & IE)
+    if (animStep >= 3) {
+      const yBase = oy - 6;
+      const pAx = toPx(A.x, 0).px, pBx = toPx(B.x, 0).px, pCx = toPx(C.x, 0).px;
+      ctx.strokeStyle = '#15803d'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(pAx, yBase); ctx.lineTo(pBx, yBase); ctx.stroke();
+      if (animStep >= 4) {
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(pBx, yBase - 6); ctx.lineTo(pCx, yBase - 6); ctx.stroke();
+      }
+    }
 
-    // 图例
-    ctx.fillStyle = '#1d4ed8'; ctx.fillText('u = (x₁+1)(x₂+1)', ox + size - 130, pad);
-    ctx.fillStyle = '#d97706'; ctx.fillText('v = (x₁+1)x₂', ox + size - 130, pad + 18);
+    // 标记点 A, B, C, D
+    const drawPt = (pt, label, color) => {
+      const p = toPx(pt.x, pt.y);
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.px, p.py, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e242b'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(label, p.px + 6, p.py - 6);
+    };
+    drawPt(A, 'A', '#1d4ed8');
+    if (animStep >= 2) drawPt(C, 'C', '#b91c1c');
+    if (animStep >= 3) drawPt(B, 'B', '#15803d');
+    if (animStep >= 4) drawPt(D, 'D', '#0f766e');
 
-    setDiag('l2-d-concave', 'u, v 本身皆非凹', 'warn');
-    setDiag('l2-d-quasi', '皆为严格拟凹 (ln 变换)', 'ok');
+    // 更新实时计算面板
+    const se = B.x - A.x;
+    const ie = C.x - B.x;
+    const te = C.x - A.x;
+    const cv = e10 - W;
+    const ev = W - e01;
+    const taxT = (p1 - p1_0) * C.x;
+    const dwl = cv - taxT;
 
-    document.getElementById('l2-d-detail1').innerHTML =
-      `<strong>当前点 $(${x1.toFixed(1)}, ${x2.toFixed(1)})$ 处的 MRS 对比：</strong><br>` +
-      `<span style="color:#1d4ed8">● $\\mathrm{MRS}_{12}^u = \\frac{x_2+1}{x_1+1} = ${mrsU.toFixed(3)}$</span><br>` +
-      `<span style="color:#d97706">● $\\mathrm{MRS}_{12}^v = \\frac{x_2}{x_1+1} = ${mrsV.toFixed(3)}$</span>`;
+    document.getElementById('a1-se').textContent = se.toFixed(3);
+    document.getElementById('a1-ie').textContent = ie.toFixed(3);
+    document.getElementById('a1-cv').textContent = cv.toFixed(3);
+    document.getElementById('a1-ev').textContent = ev.toFixed(3);
 
-    document.getElementById('l2-d-detail2').className = 'diag-box highlight-ok';
-    document.getElementById('l2-d-detail2').innerHTML =
-      `<strong>边界与解的类型：</strong> $u$ 的无差异曲线与两轴均相交（截距 $x_1=${(uVal-1).toFixed(2)},\\; x_2=${(uVal-1).toFixed(2)}$），<strong>允许角点解</strong>；$v>0$ 时与横轴 $x_2=0$ 不相交（$x_2$ 必为正），仅在纵轴 $x_1=0$ 处有截距 $x_2=${vVal.toFixed(2)}$。`;
+    const sBox = document.getElementById('a1-slutsky-box');
+    sBox.innerHTML =
+      `<strong>Slutsky 分解实时联动：</strong><br>` +
+      `总效应 $\\Delta x_1 = x_1^C - x_1^A = ${te.toFixed(3)}$<br>` +
+      `替代效应 $(A\\to B) = ${se.toFixed(3)}$ + 收入效应 $(B\\to C) = ${ie.toFixed(3)}$`;
+    renderMath(sBox);
+
+    const dBox = document.getElementById('a1-dwl-box');
+    dBox.innerHTML =
+      `<strong>税收与无谓损失 (从量税 $t=${(p1-p1_0).toFixed(1)}$)：</strong><br>` +
+      `政府税收 $T = t \\cdot \\bar{x}_1^1 = ${taxT.toFixed(3)}$，补偿变差 $\\mathrm{CV} = ${cv.toFixed(3)}$<br>` +
+      `无谓损失 $\\mathrm{DWL} = \\mathrm{CV} - T = ${dwl.toFixed(3)} > 0$（${dwl > 0 ? '严格劣于一次性总付税' : ''}）`;
+    renderMath(dBox);
   }
 
-  // Lab 2 事件绑定
-  document.getElementById('l2-mode-a').addEventListener('click', () => {
-    lab2.mode = 'A';
-    document.getElementById('l2-mode-a').classList.add('active');
-    document.getElementById('l2-mode-b').classList.remove('active');
-    document.getElementById('l2-ctrl-a').style.display = 'flex';
-    document.getElementById('l2-ctrl-b').style.display = 'none';
-    drawLab2();
-  });
-  document.getElementById('l2-mode-b').addEventListener('click', () => {
-    lab2.mode = 'B';
-    document.getElementById('l2-mode-b').classList.add('active');
-    document.getElementById('l2-mode-a').classList.remove('active');
-    document.getElementById('l2-ctrl-b').style.display = 'flex';
-    document.getElementById('l2-ctrl-a').style.display = 'none';
-    drawLab2();
-  });
-
-  document.querySelectorAll('#l2-ctrl-a [data-fn]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#l2-ctrl-a [data-fn]').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      lab2.fn = btn.dataset.fn;
-      drawLab2();
+  [['a1-p1', 'p1', 1], ['a1-w', 'w', 1], ['a1-alpha', 'alpha', 2]].forEach(([id, prop, dec]) => {
+    document.getElementById(id).addEventListener('input', e => {
+      act1State[prop] = parseFloat(e.target.value);
+      document.getElementById(id + '-val').textContent = act1State[prop].toFixed(dec);
+      act1State.animStep = 4;
+      drawAct1Main();
     });
   });
 
-  [
-    ['l2-x1', 'x1', 2], ['l2-x2', 'x2', 2], ['l2-t', 't', 2], ['l2-y0', 'y0', 2],
-    ['l2-bx1', 'bx1', 1], ['l2-bx2', 'bx2', 1]
-  ].forEach(([id, prop, dec]) => {
-    const el = document.getElementById(id);
-    el.addEventListener('input', () => {
-      const v = parseFloat(el.value);
-      lab2[prop] = v;
-      document.getElementById(id + '-val').textContent = v.toFixed(dec);
-      drawLab2();
-    });
+  document.getElementById('l1-anim-btn').addEventListener('click', () => {
+    act1State.animStep = 1;
+    drawAct1Main();
+    let s = 1;
+    const timer = setInterval(() => {
+      s++;
+      act1State.animStep = s;
+      drawAct1Main();
+      if (s >= 4) clearInterval(timer);
+    }, 650);
   });
 
-  document.getElementById('l2-preset-11').addEventListener('click', () => {
-    lab2.bx1 = 1.0; lab2.bx2 = 1.0;
-    document.getElementById('l2-bx1').value = 1.0;
-    document.getElementById('l2-bx2').value = 1.0;
-    document.getElementById('l2-bx1-val').textContent = '1.0';
-    document.getElementById('l2-bx2-val').textContent = '1.0';
-    drawLab2();
-  });
+  // ==================== 第二幕：生产者对偶与规模报酬实验室 ====================
+  const act2State = { tab: 1, q: 2.5, wl: 1.0, wk: 1.0, kbar: 2.5, rts: 'drs', p: 2.0 };
 
-  // =========================================================================
-  // 交互实验 3：偏好公理反例模拟器
-  // =========================================================================
-  const lab3 = {
-    canvas: document.getElementById('canvasLab3'),
-    tab: 'lex', // 'lex' | 'jnd'
-    n: 3,
-    delta: 0.25,
-    vx: 1.8,
-    vxp: 1.0,
-    vxpp: 0.2
-  };
-
-  function drawLab3() {
-    const { ctx, w, h } = setupCanvas(lab3.canvas);
+  function drawAct2() {
+    const canvas = document.getElementById('canvasAct2');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas, 580, 360);
     ctx.clearRect(0, 0, w, h);
-    if (lab3.tab === 'lex') drawLab3Lex(ctx, w, h);
-    else drawLab3Jnd(ctx, w, h);
-    renderMath(document.getElementById('l3-d-main'));
-    renderMath(document.getElementById('l3-d-sub'));
+
+    if (act2State.tab === 1) {
+      // Tab 1: 等产量线 L*K = q^2 与 长期/短期成本对比
+      const pad = 42, ox = pad + 10, oy = h - pad;
+      const maxC = 7.0;
+      const sx = (w - pad * 2 - 10) / maxC, sy = (h - pad * 2) / maxC;
+      const toPx = (x, y) => ({ px: ox + x * sx, py: oy - y * sy });
+
+      ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(ox, oy - maxC * sy); ctx.lineTo(ox, oy); ctx.lineTo(ox + maxC * sx, oy); ctx.stroke();
+      ctx.fillStyle = '#1e242b'; ctx.font = '12px monospace';
+      ctx.fillText('L', ox + maxC * sx + 6, oy + 4);
+      ctx.fillText('K', ox - 6, oy - maxC * sy - 6);
+
+      const { q, wl, wk, kbar } = act2State;
+      const lStar = q * Math.sqrt(wk / wl);
+      const kStar = q * Math.sqrt(wl / wk);
+      const cLR = 2 * q * Math.sqrt(wl * wk);
+
+      const lSR = (q * q) / kbar;
+      const cSR = wl * lSR + wk * kbar;
+
+      // 等产量线 K = q^2 / L
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2.4; ctx.beginPath();
+      let st = false;
+      for (let L = 0.2; L <= maxC; L += 0.1) {
+        const K = (q * q) / L;
+        if (K > maxC) { st = false; continue; }
+        const p = toPx(L, K);
+        if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+
+      // 长期等成本线
+      const drawCostLine = (C, color, dash = []) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.setLineDash(dash);
+        const p1 = toPx(Math.min(maxC, C / wl), Math.max(0, (C - wl * Math.min(maxC, C / wl)) / wk));
+        const p2 = toPx(Math.max(0, (C - wk * Math.min(maxC, C / wk)) / wl), Math.min(maxC, C / wk));
+        ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py); ctx.stroke();
+        ctx.setLineDash([]);
+      };
+      drawCostLine(cLR, '#1d4ed8');
+      drawCostLine(cSR, '#b91c1c', [5, 4]);
+
+      // 短期固定资本水平线 K = kbar
+      const pk = toPx(0, kbar);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(ox, pk.py); ctx.lineTo(ox + maxC * sx, pk.py); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#b45309'; ctx.fillText(`K̄=${kbar.toFixed(1)}`, ox + 6, pk.py - 6);
+
+      // 长期切点 & 短期交点
+      const pLR = toPx(lStar, kStar);
+      ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.arc(pLR.px, pLR.py, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText(`LR(${lStar.toFixed(2)}, ${kStar.toFixed(2)})`, pLR.px + 6, pLR.py - 6);
+
+      const pSR = toPx(lSR, kbar);
+      ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.arc(pSR.px, pSR.py, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText(`SR(${lSR.toFixed(2)}, ${kbar.toFixed(1)})`, pSR.px + 6, pSR.py + 14);
+
+      setDiag('a2-d-1', `c^LR = ${cLR.toFixed(2)}`, 'ok');
+      setDiag('a2-d-2', `c^SR = ${cSR.toFixed(2)} (≥ c^LR)`, Math.abs(cSR - cLR) < 0.05 ? 'ok' : 'warn');
+
+      const b1 = document.getElementById('a2-box-1');
+      b1.innerHTML = `<strong>Shephard 引理验证：</strong> $L^*(w,q) = \\frac{\\partial c^{LR}}{\\partial w_L} = ${lStar.toFixed(3)}$，$K^*(w,q) = \\frac{\\partial c^{LR}}{\\partial w_K} = ${kStar.toFixed(3)}$。`;
+      renderMath(b1);
+
+      const b2 = document.getElementById('a2-box-2');
+      b2.className = Math.abs(cSR - cLR) < 0.05 ? 'diag-box highlight-ok' : 'diag-box highlight-warn';
+      b2.innerHTML = `<strong>Le Chatelier 包络对比：</strong> 短期固定资本 $\\bar{K}=${kbar.toFixed(1)}$ 使短期成本高于长期包络线 $\\Delta c = ${(cSR - cLR).toFixed(3)}$，仅当 $\\bar{K}=K^*$ 时两者相切重合。`;
+      renderMath(b2);
+    } else {
+      // Tab 2: 规模报酬与 MC vs Price
+      const pad = 42, ox = pad + 10, oy = h - pad;
+      const maxQ = 6.0, maxP = 5.0;
+      const sx = (w - pad * 2 - 10) / maxQ, sy = (h - pad * 2) / maxP;
+      const toPx = (q, p) => ({ px: ox + q * sx, py: oy - p * sy });
+
+      ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(ox, oy - maxP * sy); ctx.lineTo(ox, oy); ctx.lineTo(ox + maxQ * sx, oy); ctx.stroke();
+      ctx.fillStyle = '#1e242b'; ctx.font = '12px monospace';
+      ctx.fillText('q', ox + maxQ * sx + 6, oy + 4);
+      ctx.fillText('p, MC', ox - 10, oy - maxP * sy - 6);
+
+      const { rts, p } = act2State;
+      const mc = q => {
+        if (rts === 'drs') return 0.6 * q + 0.4;
+        if (rts === 'crs') return 2.0;
+        return 3.5 / (1 + 0.5 * q);
+      };
+
+      // MC 曲线
+      ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const q = 0.05 + (i / 120) * (maxQ - 0.1);
+        const pt = toPx(q, mc(q));
+        if (i === 0) ctx.moveTo(pt.px, pt.py); else ctx.lineTo(pt.px, pt.py);
+      }
+      ctx.stroke();
+
+      // 价格线 p
+      const py = toPx(0, p).py;
+      ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 2.0; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(ox, py); ctx.lineTo(ox + maxQ * sx, py); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#b91c1c'; ctx.fillText(`p = ${p.toFixed(1)}`, ox + 8, py - 6);
+
+      if (rts === 'drs') {
+        const qStar = Math.max(0, (p - 0.4) / 0.6);
+        const pt = toPx(qStar, p);
+        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(pt.px, pt.py, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(`q*=${qStar.toFixed(2)}`, pt.px + 6, pt.py - 8);
+        setDiag('a2-d-1', `唯一有限内点解 q*=${qStar.toFixed(2)}`, 'ok');
+        setDiag('a2-d-2', '利润严格为正 (MC 递增)', 'ok');
+      } else if (rts === 'crs') {
+        const eq = Math.abs(p - 2.0) < 0.05;
+        setDiag('a2-d-1', eq ? 'q* ∈ [0, +∞) 不定' : (p > 2 ? '无解 (+∞)' : 'q* = 0'), eq ? 'warn' : 'bad');
+        setDiag('a2-d-2', eq ? '最大利润恒为零' : (p > 2 ? '利润趋于 +∞' : '零利润'), eq ? 'warn' : 'bad');
+      } else {
+        setDiag('a2-d-1', '无有限内点解 (MC 递减)', 'bad');
+        setDiag('a2-d-2', '自然垄断情形', 'bad');
+      }
+
+      document.getElementById('a2-box-1').innerHTML =
+        rts === 'drs' ? '<strong>DRS 情形：</strong> $c(w,q)$ 严格凸，$\mathrm{MC}$ 严格递增，$p=\mathrm{MC}$ 给出唯一利润极大值点。' :
+        rts === 'crs' ? '<strong>CRS 情形：</strong> $\mathrm{MC}=\mathrm{AC}=2.0$ 为常数。仅当 $p=2.0$ 时有解且利润为零。' :
+        '<strong>IRS 情形：</strong> $\mathrm{MC}$ 严格递减，二阶条件破坏，扩大规模总能增加利润，竞争均衡不存在。';
+      renderMath(document.getElementById('a2-box-1'));
+      document.getElementById('a2-box-2').innerHTML = '<strong>Hotelling 引理：</strong> 在内点有限解处，$q^* = \\frac{\\partial \\pi}{\\partial p}$ 且 $\\frac{\\partial q^*}{\\partial p} = \\frac{\\partial^2 \\pi}{\\partial p^2} \\ge 0$。';
+      renderMath(document.getElementById('a2-box-2'));
+    }
   }
 
-  function drawLab3Lex(ctx, w, h) {
-    const pad = 48;
-    const size = Math.min(w - pad * 2, h - pad * 2);
-    const ox = pad, oy = h - pad;
-    const maxC = 2.2;
-    const scale = size / maxC;
+  document.getElementById('a2-tab-1').addEventListener('click', () => {
+    act2State.tab = 1;
+    document.getElementById('a2-tab-1').classList.add('active');
+    document.getElementById('a2-tab-2').classList.remove('active');
+    document.getElementById('a2-ctrl-1').style.display = 'flex';
+    document.getElementById('a2-ctrl-2').style.display = 'none';
+    drawAct2();
+  });
+  document.getElementById('a2-tab-2').addEventListener('click', () => {
+    act2State.tab = 2;
+    document.getElementById('a2-tab-2').classList.add('active');
+    document.getElementById('a2-tab-1').classList.remove('active');
+    document.getElementById('a2-ctrl-2').style.display = 'flex';
+    document.getElementById('a2-ctrl-1').style.display = 'none';
+    drawAct2();
+  });
+  [['a2-q', 'q'], ['a2-wl', 'wl'], ['a2-wk', 'wk'], ['a2-kbar', 'kbar'], ['a2-p', 'p']].forEach(([id, prop]) => {
+    document.getElementById(id).addEventListener('input', e => {
+      act2State[prop] = parseFloat(e.target.value);
+      document.getElementById(id + '-val').textContent = act2State[prop].toFixed(1);
+      drawAct2();
+    });
+  });
+  document.querySelectorAll('[data-rts]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-rts]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      act2State.rts = btn.dataset.rts;
+      drawAct2();
+    });
+  });
+
+  // ==================== 第三幕：不确定性弦线与保险状态空间 ====================
+  const act3State = { w1: 10.0, w2: 2.0, sigma: 1.0, pi: 0.25, gamma: 0.25 };
+
+  function uCRRA(W, sigma) {
+    if (Math.abs(sigma - 1.0) < 0.05) return Math.log(W);
+    return (Math.pow(W, 1 - sigma) - 1) / (1 - sigma);
+  }
+  function invCRRA(val, sigma) {
+    if (Math.abs(sigma - 1.0) < 0.05) return Math.exp(val);
+    return Math.pow(val * (1 - sigma) + 1, 1 / (1 - sigma));
+  }
+
+  function drawAct3() {
+    drawAct3Left();
+    drawAct3Right();
+  }
+
+  function drawAct3Left() {
+    const canvas = document.getElementById('canvasAct3Left');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas, 480, 320);
+    ctx.clearRect(0, 0, w, h);
+
+    const { w1, w2, sigma, pi } = act3State;
+    const pad = 40, ox = pad + 8, oy = h - pad;
+    const maxW = 13.0;
+    const uMin = uCRRA(0.8, sigma), uMax = uCRRA(12.5, sigma);
+    const toPx = (W, uVal) => ({
+      px: ox + (W / maxW) * (w - pad * 2 - 10),
+      py: oy - ((uVal - uMin) / (uMax - uMin)) * (h - pad * 2)
+    });
+
+    ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(ox, pad); ctx.lineTo(ox, oy); ctx.lineTo(w - pad, oy); ctx.stroke();
+    ctx.font = '11.5px monospace'; ctx.fillStyle = '#1e242b';
+    ctx.fillText('W', w - pad + 4, oy + 4);
+    ctx.fillText('u(W)', ox - 14, pad - 6);
+
+    // 效用曲线
+    ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.4; ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const W = 0.9 + (i / 120) * 11.6;
+      const p = toPx(W, uCRRA(W, sigma));
+      if (i === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+    }
+    ctx.stroke();
+
+    const u1 = uCRRA(w1, sigma), u2 = uCRRA(w2, sigma);
+    const p1 = toPx(w1, u1), p2 = toPx(w2, u2);
+    // 弦线
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(p2.px, p2.py); ctx.lineTo(p1.px, p1.py); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const EW = (1 - pi) * w1 + pi * w2;
+    const Eu = (1 - pi) * u1 + pi * u2;
+    const CE = invCRRA(Eu, sigma);
+    const RP = EW - CE;
+
+    const pEW_chord = toPx(EW, Eu);
+    const pEW_curve = toPx(EW, uCRRA(EW, sigma));
+    const pCE = toPx(CE, Eu);
+
+    // 高亮风险溢价 RP 水平线段
+    ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(pCE.px, pCE.py); ctx.lineTo(pEW_chord.px, pEW_chord.py); ctx.stroke();
+
+    [[p1, 'W₁', '#1e242b'], [p2, 'W₂', '#1e242b'], [pCE, 'CE', '#0f766e'], [pEW_chord, 'Eu(W)', '#b91c1c'], [pEW_curve, 'u(EW)', '#1d4ed8']].forEach(([pt, lbl, col]) => {
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pt.px, pt.py, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText(lbl, pt.px + 5, pt.py - 6);
+    });
+
+    const bL = document.getElementById('a3-box-left');
+    bL.innerHTML =
+      `<strong>Jensen 不等式与风险溢价：</strong><br>` +
+      `$\\mathbb{E}[W] = ${EW.toFixed(2)}$，确定性等价 $\\mathrm{CE} = ${CE.toFixed(2)}$<br>` +
+      `风险溢价 $\\mathrm{RP} = \\mathbb{E}[W] - \\mathrm{CE} = ${RP.toFixed(3)} > 0$（CRRA $\\sigma=${sigma.toFixed(1)}$）`;
+    renderMath(bL);
+  }
+
+  function drawAct3Right() {
+    const canvas = document.getElementById('canvasAct3Right');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas, 480, 320);
+    ctx.clearRect(0, 0, w, h);
+
+    const { w1, w2, sigma, pi, gamma } = act3State;
+    const pad = 40, size = Math.min(w - pad * 2, h - pad * 2);
+    const ox = pad + 10, oy = h - pad;
+    const maxC = 13.0, scale = size / maxC;
     const toPx = (x, y) => ({ px: ox + x * scale, py: oy - y * scale });
 
-    // 上轮廓集 >_L(x=(1,1)) 区域着色
-    const pX = toPx(1, 1);
-    const pY = toPx(1, 0);
-    ctx.fillStyle = 'rgba(29, 78, 216, 0.12)';
-    ctx.fillRect(pX.px, oy - size, ox + size - pX.px, size);
-    // 竖线 x1=1 上 x2>=1 部分属于上轮廓集，x2<1 部分不属于
-    ctx.strokeStyle = '#1d4ed8';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(pX.px, pX.py); ctx.lineTo(pX.px, oy - size); ctx.stroke();
-
-    ctx.strokeStyle = '#b91c1c';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(pX.px, pX.py); ctx.lineTo(pX.px, oy); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 坐标轴
-    ctx.strokeStyle = '#1e242b';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(ox, oy - size); ctx.lineTo(ox, oy); ctx.lineTo(ox + size, oy); ctx.stroke();
-    ctx.fillStyle = '#1e242b';
-    ctx.font = '12px monospace';
-    ctx.fillText('1', pY.px - 4, oy + 16);
-    ctx.fillText('1', ox - 16, pX.py + 4);
+    ctx.font = '11.5px monospace'; ctx.fillStyle = '#1e242b';
+    ctx.fillText('W₁ (好状态)', ox + size - 55, oy + 16);
+    ctx.fillText('W₂ (坏状态)', ox - 12, oy - size - 6);
 
-    // 开球 B_delta(y)
-    const rPx = lab3.delta * scale;
-    ctx.fillStyle = 'rgba(217, 119, 6, 0.15)';
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(pY.px, pY.py, rPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // 点 x, y, zn
-    const znX = 1 + 1 / lab3.n;
-    const pZn = toPx(znX, 0);
-
-    ctx.fillStyle = '#1d4ed8';
-    ctx.beginPath(); ctx.arc(pX.px, pX.py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText('x=(1,1)', pX.px - 48, pX.py - 8);
-
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath(); ctx.arc(pY.px, pY.py, 5.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText('y=(1,0)', pY.px - 20, pY.py + 20);
-
-    ctx.fillStyle = '#15803d';
-    ctx.beginPath(); ctx.arc(pZn.px, pZn.py, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText(`zⁿ=(${znX.toFixed(3)}, 0)`, pZn.px - 10, pZn.py - 12);
-
-    const inBall = (1 / lab3.n) < lab3.delta;
-    setDiag('l3-d-1', `zⁿ ≻_L x（第一分量 > 1）`, 'ok');
-    setDiag('l3-d-2', inBall ? `zⁿ ∈ B_δ(y) 却仍 zⁿ ≻_L x` : `zⁿ ∉ B_δ(y)（增大 n）`, inBall ? 'bad' : 'warn');
-
-    const mainBox = document.getElementById('l3-d-main');
-    mainBox.className = inBall ? 'diag-box highlight-bad' : 'diag-box';
-    mainBox.innerHTML = inBall
-      ? `<strong>连续性破坏触发！</strong> $z^{${lab3.n}} = (${znX.toFixed(3)}, 0)$ 已落入 $y=(1,0)$ 的 $\\delta$-开球内（$1/n = ${(1/lab3.n).toFixed(3)} < \\delta = ${lab3.delta.toFixed(2)}$），但仍有 $z^n \\succ_L x \\succ_L y$！序列在闭集 $\\succsim_L(x)$ 内，极限点 $y$ 却落在闭集外。`
-      : `当前 $1/n = ${(1/lab3.n).toFixed(3)} \\ge \\delta = ${lab3.delta.toFixed(2)}$，请继续向右拖动滑块增大 $n$，观察 $z^n$ 落入 $B_\\delta(y)$ 却始终位于上轮廓集内部。`;
-
-    document.getElementById('l3-d-sub').innerHTML =
-      `<strong>结论：</strong> 词典序 $\\succsim_L$ 虽满足完备性与传递性，但违反拓扑连续性，因此<strong>不存在任何效用函数</strong>可以表示它。`;
-  }
-
-  function rel(a, b) {
-    if (a - b > 1 + 1e-9) return '≻';
-    if (b - a > 1 + 1e-9) return '≺';
-    return '∼';
-  }
-
-  function drawLab3Jnd(ctx, w, h) {
-    const padL = 48, padR = 48;
-    const cy = h * 0.48;
-    const pw = w - padL - padR;
-    const toPx = v => padL + (v / 3.0) * pw;
-
-    // 数轴
-    ctx.strokeStyle = '#1e242b';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(w - padR, cy); ctx.stroke();
-    for (let t = 0; t <= 3; t += 0.5) {
-      const px = toPx(t);
-      ctx.beginPath(); ctx.moveTo(px, cy - 6); ctx.lineTo(px, cy + 6); ctx.stroke();
-      ctx.fillStyle = '#475569';
-      ctx.font = '12px monospace';
-      ctx.fillText(t.toFixed(1), px - 10, cy + 22);
-    }
-
-    // 绘制以 V(x') 为中心的无差异感知区间 [V(x')-1, V(x')+1]
-    const lPx = toPx(Math.max(0, lab3.vxp - 1));
-    const rPx = toPx(Math.min(3, lab3.vxp + 1));
-    ctx.fillStyle = 'rgba(217, 119, 6, 0.16)';
-    ctx.fillRect(lPx, cy - 26, rPx - lPx, 52);
-    ctx.strokeStyle = '#d97706';
-    ctx.setLineDash([4, 3]);
-    ctx.strokeRect(lPx, cy - 26, rPx - lPx, 52);
+    // 45° 确定性线
+    const p45 = toPx(maxC, maxC);
+    ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(p45.px, p45.py); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#b45309';
-    ctx.font = '11.5px sans-serif';
-    ctx.fillText("与 x' 无差异的感知区间 (±1)", lPx, cy - 34);
+    ctx.fillStyle = '#0f766e'; ctx.fillText('45° 确定性线', p45.px - 75, p45.py + 14);
 
-    // 三个点
-    const pts = [
-      { label: 'x', v: lab3.vx, color: '#1d4ed8', dy: -52 },
-      { label: "x'", v: lab3.vxp, color: '#d97706', dy: 48 },
-      { label: "x''", v: lab3.vxpp, color: '#0f766e', dy: -52 }
-    ];
-    pts.forEach(p => {
-      const px = toPx(p.v);
-      ctx.fillStyle = p.color;
-      ctx.beginPath(); ctx.arc(px, cy, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.font = 'bold 13px sans-serif';
-      ctx.fillText(`${p.label}=${p.v.toFixed(1)}`, px - 18, cy + p.dy);
-    });
+    // 预算线: (1-gamma)*W1 + gamma*W2 = M
+    const M = (1 - gamma) * w1 + gamma * w2;
+    const w1Int = M / (1 - gamma), w2Int = M / gamma;
+    const pA = toPx(Math.min(maxC, w1Int), Math.max(0, (M - (1 - gamma) * Math.min(maxC, w1Int)) / gamma));
+    const pB = toPx(Math.max(0, (M - gamma * Math.min(maxC, w2Int)) / (1 - gamma)), Math.min(maxC, w2Int));
+    ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(pA.px, pA.py); ctx.lineTo(pB.px, pB.py); ctx.stroke();
 
-    const r12 = rel(lab3.vx, lab3.vxp);
-    const r23 = rel(lab3.vxp, lab3.vxpp);
-    const r13 = rel(lab3.vx, lab3.vxpp);
+    // 最优保险点 (W1*, W2*)
+    const ratio = Math.pow((gamma * (1 - pi)) / (pi * (1 - gamma)), 1 / sigma);
+    const w2Star = M / ((1 - gamma) * ratio + gamma);
+    const w1Star = ratio * w2Star;
+    const L = w1 - w2;
+    const IStar = (w1 - w1Star) / gamma;
 
-    const simTransBroken = (r12 === '∼' && r23 === '∼' && r13 !== '∼');
-    const mixTransBroken = ((r12 === '≻' && r23 === '∼' && r13 !== '≻') || (r12 === '∼' && r23 === '≻' && r13 !== '≻'));
-    const anyBroken = simTransBroken || mixTransBroken;
+    const pE = toPx(w1, w2);
+    ctx.fillStyle = '#64748b'; ctx.beginPath(); ctx.arc(pE.px, pE.py, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('禀赋 E', pE.px + 6, pE.py + 12);
 
-    setDiag('l3-d-1', `x ${r12} x'   且   x' ${r23} x''`, 'warn');
-    setDiag('l3-d-2', `直接比较：x ${r13} x''`, anyBroken ? 'bad' : 'ok');
+    const pStar = toPx(w1Star, w2Star);
+    ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.arc(pStar.px, pStar.py, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(`最优 (${w1Star.toFixed(1)}, ${w2Star.toFixed(1)})`, pStar.px + 6, pStar.py - 8);
 
-    const mainBox = document.getElementById('l3-d-main');
-    if (simTransBroken) {
-      mainBox.className = 'diag-box highlight-bad';
-      mainBox.innerHTML = `<strong>触发无差异传递性破缺反例！</strong> $x \\sim x'$（差值 $|${(lab3.vx-lab3.vxp).toFixed(1)}|\\le 1$）且 $x' \\sim x''$（差值 $|${(lab3.vxp-lab3.vxpp).toFixed(1)}|\\le 1$），但 $x ${r13} x''$（差值 $|${(lab3.vx-lab3.vxpp).toFixed(1)}| > 1$）！`;
-    } else if (mixTransBroken) {
-      mainBox.className = 'diag-box highlight-bad';
-      mainBox.innerHTML = `<strong>触发混合传递性破缺反例！</strong> 虽然有严格偏好与无差异的链条，但直接比较结果为 $x ${r13} x''$，推翻了“$x\\succ x', x'\\sim x'' \\implies x\\succ x''$”！`;
-    } else {
-      mainBox.className = 'diag-box';
-      mainBox.innerHTML = `当前组合未触发传递性矛盾。试着调整滑块使 $|V(x)-V(x')|\\le 1$ 且 $|V(x')-V(x'')|\\le 1$，同时 $|V(x)-V(x'')|>1$。`;
-    }
-
-    document.getElementById('l3-d-sub').innerHTML =
-      `<strong>理论要点：</strong> 在感知阈值模型中，严格偏好 $\\succ$ 永远具有传递性，但无差异 $\\sim$ 的不可传递性导致弱偏好 $\\succsim$ 失去传递性。`;
+    const isFair = Math.abs(gamma - pi) < 0.015;
+    const bR = document.getElementById('a3-box-right');
+    bR.className = isFair ? 'diag-box highlight-ok' : 'diag-box highlight-warn';
+    bR.innerHTML = isFair
+      ? `<strong>精算公平保费 ($\\gamma = \\pi = ${pi.toFixed(2)}$)：</strong> 预算线斜率与 $45^\\circ$ 线上的无差异曲线斜率完全一致！切点精准落在 $45^\\circ$ 线上（$W_1^*=W_2^*=${w1Star.toFixed(2)}$），实现<strong>全额保险</strong>（$I^* = L = ${L.toFixed(1)}$）。`
+      : `<strong>附加保费 ($\\gamma=${gamma.toFixed(2)} ${gamma>pi?'>':'<'} \\pi=${pi.toFixed(2)}$)：</strong> 最优切点偏离 $45^\\circ$ 线（$W_1^*=${w1Star.toFixed(2)},\\; W_2^*=${w2Star.toFixed(2)}$），实现<strong>${gamma>pi?'部分保险':'超额投保'}</strong>（$I^*=${IStar.toFixed(2)},\\; L=${L.toFixed(1)}$）。`;
+    renderMath(bR);
   }
 
-  // Lab 3 事件绑定
-  document.getElementById('l3-tab-lex').addEventListener('click', () => {
-    lab3.tab = 'lex';
-    document.getElementById('l3-tab-lex').classList.add('active');
-    document.getElementById('l3-tab-jnd').classList.remove('active');
-    document.getElementById('l3-ctrl-lex').style.display = 'flex';
-    document.getElementById('l3-ctrl-jnd').style.display = 'none';
-    drawLab3();
-  });
-  document.getElementById('l3-tab-jnd').addEventListener('click', () => {
-    lab3.tab = 'jnd';
-    document.getElementById('l3-tab-jnd').classList.add('active');
-    document.getElementById('l3-tab-lex').classList.remove('active');
-    document.getElementById('l3-ctrl-jnd').style.display = 'flex';
-    document.getElementById('l3-ctrl-lex').style.display = 'none';
-    drawLab3();
-  });
-
-  document.getElementById('l3-n').addEventListener('input', e => {
-    lab3.n = parseInt(e.target.value, 10);
-    document.getElementById('l3-n-val').textContent = `n = ${lab3.n}`;
-    drawLab3();
-  });
-  document.getElementById('l3-delta').addEventListener('input', e => {
-    lab3.delta = parseFloat(e.target.value);
-    document.getElementById('l3-delta-val').textContent = lab3.delta.toFixed(2);
-    drawLab3();
-  });
-
-  [['l3-vx', 'vx'], ['l3-vxp', 'vxp'], ['l3-vxpp', 'vxpp']].forEach(([id, prop]) => {
+  [['a3-w1', 'w1', 1], ['a3-w2', 'w2', 1], ['a3-sigma', 'sigma', 1], ['a3-pi', 'pi', 2], ['a3-gamma', 'gamma', 2]].forEach(([id, prop, dec]) => {
     document.getElementById(id).addEventListener('input', e => {
-      lab3[prop] = parseFloat(e.target.value);
-      document.getElementById(id + '-val').textContent = lab3[prop].toFixed(1);
-      drawLab3();
+      act3State[prop] = parseFloat(e.target.value);
+      document.getElementById(id + '-val').textContent = act3State[prop].toFixed(dec);
+      drawAct3();
     });
   });
+  document.getElementById('a3-fair-btn').addEventListener('click', () => {
+    act3State.gamma = act3State.pi;
+    document.getElementById('a3-gamma').value = act3State.gamma;
+    document.getElementById('a3-gamma-val').textContent = act3State.gamma.toFixed(2);
+    drawAct3();
+  });
+  document.getElementById('a3-load-btn').addEventListener('click', () => {
+    act3State.gamma = Math.min(0.7, +(act3State.pi + 0.15).toFixed(2));
+    document.getElementById('a3-gamma').value = act3State.gamma;
+    document.getElementById('a3-gamma-val').textContent = act3State.gamma.toFixed(2);
+    drawAct3();
+  });
 
-  function setJndValues(a, b, c) {
-    lab3.vx = a; lab3.vxp = b; lab3.vxpp = c;
-    document.getElementById('l3-vx').value = a; document.getElementById('l3-vx-val').textContent = a.toFixed(1);
-    document.getElementById('l3-vxp').value = b; document.getElementById('l3-vxp-val').textContent = b.toFixed(1);
-    document.getElementById('l3-vxpp').value = c; document.getElementById('l3-vxpp-val').textContent = c.toFixed(1);
-    drawLab3();
+  // ==================== 第四幕：2x2 Edgeworth 盒与福利定理 ====================
+  const act4State = {
+    e1: 2.0, e2: 8.0, aa: 0.5, ab: 0.5,
+    w2On: false, nonconvex: false, targetT: 0.50
+  };
+
+  function contractY(x1, aa, ab) {
+    const k = (ab * (1 - aa)) / (aa * (1 - ab));
+    return (10 * x1) / (k * (10 - x1) + x1);
   }
-  document.getElementById('l3-preset-1').addEventListener('click', () => setJndValues(1.8, 1.0, 0.2));
-  document.getElementById('l3-preset-2').addEventListener('click', () => setJndValues(2.0, 0.8, 1.5));
 
-  // 初次渲染全部画布与窗口缩放重绘
+  function drawAct4() {
+    const canvas = document.getElementById('canvasAct4');
+    if (!canvas) return;
+    const { ctx, w, h } = setupCanvas(canvas, 580, 380);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = 42, size = Math.min(w - pad * 2, h - pad * 2);
+    const ox = (w - size) / 2, oy = (h + size) / 2;
+    const scale = size / 10;
+    const toPx = (x1, x2) => ({ px: ox + x1 * scale, py: oy - x2 * scale });
+
+    const { e1, e2, aa, ab, w2On, nonconvex, targetT } = act4State;
+
+    // 盒子边框
+    ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.8;
+    ctx.strokeRect(ox, oy - size, size, size);
+    ctx.fillStyle = '#1e242b'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('O_A (0,0)', ox - 16, oy + 18);
+    ctx.fillText('O_B (10,10)', ox + size - 30, oy - size - 8);
+
+    if (!nonconvex) {
+      // 帕累托改进透镜区域（网格像素采样阴影）
+      const uAE = Math.pow(e1, aa) * Math.pow(e2, 1 - aa);
+      const uBE = Math.pow(10 - e1, ab) * Math.pow(10 - e2, 1 - ab);
+      ctx.fillStyle = 'rgba(21, 128, 61, 0.16)';
+      const step = 0.25;
+      for (let x = step / 2; x < 10; x += step) {
+        for (let y = step / 2; y < 10; y += step) {
+          const uA = Math.pow(x, aa) * Math.pow(y, 1 - aa);
+          const uB = Math.pow(10 - x, ab) * Math.pow(10 - y, 1 - ab);
+          if (uA >= uAE && uB >= uBE) {
+            const p = toPx(x, y);
+            ctx.fillRect(p.px - step * scale * 0.5, p.py - step * scale * 0.5, step * scale, step * scale);
+          }
+        }
+      }
+
+      // 契约曲线
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const x1 = (i / 100) * 10;
+        const x2 = contractY(x1, aa, ab);
+        const p = toPx(x1, x2);
+        if (i === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+
+      // 过 E 的无差异曲线
+      const drawICA = (uVal, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+        let st = false;
+        for (let x = 0.2; x <= 9.9; x += 0.15) {
+          const y = Math.pow(uVal / Math.pow(x, aa), 1 / (1 - aa));
+          if (y < 0 || y > 10) { st = false; continue; }
+          const p = toPx(x, y);
+          if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
+        }
+        ctx.stroke();
+      };
+      const drawICB = (uVal, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+        let st = false;
+        for (let x = 0.1; x <= 9.8; x += 0.15) {
+          const xb = 10 - x;
+          const yb = Math.pow(uVal / Math.pow(xb, ab), 1 / (1 - ab));
+          const y = 10 - yb;
+          if (y < 0 || y > 10) { st = false; continue; }
+          const p = toPx(x, y);
+          if (!st) { ctx.moveTo(p.px, p.py); st = true; } else ctx.lineTo(p.px, p.py);
+        }
+        ctx.stroke();
+      };
+      drawICA(uAE, '#1d4ed8');
+      drawICB(uBE, '#d97706');
+
+      // 瓦尔拉斯均衡计算 (p2 = 1)
+      const pStar = (aa * e2 + ab * (10 - e2)) / ((1 - aa) * e1 + (1 - ab) * (10 - e1));
+      const x1Star = (aa * (pStar * e1 + e2)) / pStar;
+      const x2Star = (1 - aa) * (pStar * e1 + e2);
+
+      // 均衡价格射线
+      ctx.strokeStyle = '#1e242b'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+      const pL1 = toPx(0, e2 + pStar * e1);
+      const pL2 = toPx(10, e2 - pStar * (10 - e1));
+      ctx.beginPath(); ctx.moveTo(pL1.px, pL1.py); ctx.lineTo(pL2.px, pL2.py); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const pE = toPx(e1, e2);
+      ctx.fillStyle = '#1e242b'; ctx.beginPath(); ctx.arc(pE.px, pE.py, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText('E', pE.px + 6, pE.py - 6);
+
+      const pX = toPx(x1Star, x2Star);
+      ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.arc(pX.px, pX.py, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText('X*', pX.px + 7, pX.py - 7);
+
+      setDiag('a4-pstar', pStar.toFixed(3), 'ok');
+      setDiag('a4-xstar', `(${x1Star.toFixed(2)}, ${x2Star.toFixed(2)})`, 'ok');
+
+      // 福利第二定理政策模拟器
+      if (w2On) {
+        const tx1 = targetT * 10;
+        const tx2 = contractY(tx1, aa, ab);
+        const pStar2 = (aa / (1 - aa)) * (tx2 / tx1);
+        const transferA = pStar2 * (tx1 - e1) + (tx2 - e2);
+
+        // 分离超平面（公共切线）
+        ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.2;
+        const s1 = toPx(0, tx2 + pStar2 * tx1);
+        const s2 = toPx(10, tx2 - pStar2 * (10 - tx1));
+        ctx.beginPath(); ctx.moveTo(s1.px, s1.py); ctx.lineTo(s2.px, s2.py); ctx.stroke();
+
+        const pT = toPx(tx1, tx2);
+        ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.arc(pT.px, pT.py, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('X★ (目标)', pT.px + 8, pT.py + 14);
+
+        const b2 = document.getElementById('a4-box-2');
+        b2.className = 'diag-box highlight-ok';
+        b2.innerHTML =
+          `<strong>福利第二定理政策模拟（分离超平面）：</strong><br>` +
+          `目标配置 $X^\\star = (${tx1.toFixed(2)}, ${tx2.toFixed(2)})$，支持价格 $p_1^\\star/p_2^\\star = ${pStar2.toFixed(3)}$。<br>` +
+          `所需一次性总付转移：向 A ${transferA >= 0 ? '补贴' : '征税'} $|T^A| = ${Math.abs(transferA).toFixed(2)}$（等额向 B ${transferA >= 0 ? '征税' : '补贴'}），随后自由交易即可直达 $X^\\star$。`;
+        renderMath(b2);
+      } else {
+        document.getElementById('a4-box-2').className = 'diag-box';
+        document.getElementById('a4-box-2').innerHTML = '开启上方「福利第二定理政策模拟器」可在契约曲线上任选目标配置 $X^\\star$ 并计算所需的一次性财富转移额度。';
+      }
+
+      document.getElementById('a4-box-1').className = 'diag-box highlight-ok';
+      document.getElementById('a4-box-1').innerHTML =
+        `<strong>福利第一定理验证：</strong> 过禀赋 $E$ 的均衡切点 $X^*=(${x1Star.toFixed(2)}, ${x2Star.toFixed(2)})$ 精准落在绿色契约曲线上（$\\mathrm{MRS}^A = \\mathrm{MRS}^B = ${pStar.toFixed(3)}$），自动实现帕累托最优！`;
+      renderMath(document.getElementById('a4-box-1'));
+    } else {
+      // 非凸偏好反例：A 为内凹无差异曲线 x1^2 + x2^2 = R^2
+      const tx1 = 5.0, tx2 = 5.0;
+      const pT = toPx(tx1, tx2);
+      // 画一条内凹曲线（圆弧）与一条外凸曲线在 (5,5) 相切
+      ctx.strokeStyle = '#b91c1c'; ctx.lineWidth = 2.4; ctx.beginPath();
+      const R = Math.hypot(5, 5);
+      for (let ang = 0; ang <= Math.PI / 2; ang += 0.03) {
+        const x = R * Math.cos(ang), y = R * Math.sin(ang);
+        if (x > 10 || y > 10) continue;
+        const p = toPx(x, y);
+        if (ang === 0) ctx.moveTo(p.px, p.py); else ctx.lineTo(p.px, p.py);
+      }
+      ctx.stroke();
+
+      // 公共切线 x1 + x2 = 10
+      ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2.0; ctx.setLineDash([5, 4]);
+      const p1 = toPx(0, 10), p2 = toPx(10, 0);
+      ctx.beginPath(); ctx.moveTo(p1.px, p1.py); ctx.lineTo(p2.px, p2.py); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.arc(pT.px, pT.py, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText('X★ (5,5)', pT.px + 8, pT.py - 8);
+
+      setDiag('a4-pstar', '公共切线失效', 'bad');
+      setDiag('a4-xstar', '非凸崩溃', 'bad');
+      document.getElementById('a4-box-1').className = 'diag-box highlight-bad';
+      document.getElementById('a4-box-1').innerHTML =
+        `<strong>非凸偏好反例（第二定理崩溃）：</strong> 当 A 的无差异曲线向原点凹陷（如 $u^A = x_1^2+x_2^2$）时，公共切线 $x_1+x_2=10$ 切入 A 的更优集内部！在价格 $p=(1,1)$ 下 A 会跳到角点 $(10,0)$ 或 $(0,10)$，无法维持中间配置 $X^\\star=(5,5)$。`;
+      renderMath(document.getElementById('a4-box-1'));
+      document.getElementById('a4-box-2').className = 'diag-box';
+      document.getElementById('a4-box-2').innerHTML = '关闭「非凸偏好反例」即可恢复凸偏好下的标准 Edgeworth 盒。';
+    }
+  }
+
+  [['a4-e1', 'e1', 1], ['a4-e2', 'e2', 1], ['a4-target', 'targetT', 2]].forEach(([id, prop, dec]) => {
+    document.getElementById(id).addEventListener('input', e => {
+      act4State[prop] = parseFloat(e.target.value);
+      document.getElementById(id + '-val').textContent =
+        id === 'a4-target' ? `${Math.round(act4State[prop] * 100)}%` : act4State[prop].toFixed(dec);
+      drawAct4();
+    });
+  });
+  ['a4-aa', 'a4-ab'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      act4State.aa = parseFloat(document.getElementById('a4-aa').value);
+      act4State.ab = parseFloat(document.getElementById('a4-ab').value);
+      document.getElementById('a4-ab-val').textContent = `${act4State.aa.toFixed(1)} / ${act4State.ab.toFixed(1)}`;
+      drawAct4();
+    });
+  });
+  document.getElementById('a4-w2-toggle').addEventListener('click', e => {
+    act4State.w2On = !act4State.w2On;
+    e.target.classList.toggle('active', act4State.w2On);
+    e.target.textContent = `福利第二定理政策模拟器：${act4State.w2On ? '开' : '关'}`;
+    document.getElementById('a4-target-row').style.display = act4State.w2On ? 'flex' : 'none';
+    drawAct4();
+  });
+  document.getElementById('a4-nonconvex-toggle').addEventListener('click', e => {
+    act4State.nonconvex = !act4State.nonconvex;
+    e.target.classList.toggle('active', act4State.nonconvex);
+    e.target.textContent = `非凸偏好反例：${act4State.nonconvex ? '开' : '关'}`;
+    drawAct4();
+  });
+
   function drawAll() {
-    drawLab1();
-    drawLab2();
-    drawLab3();
+    drawMiniDual('canvasMiniUMP', true);
+    drawMiniDual('canvasMiniEMP', false);
+    drawAct1Main();
+    drawAct2();
+    drawAct3();
+    drawAct4();
   }
   window.addEventListener('resize', drawAll);
   drawAll();
