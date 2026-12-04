@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高级微观经济学 I · 第一讲：数理地基</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <button class="mobile-toggle" id="mobileToggle">目录导航</button>
+
+  <div class="layout">
+    <!-- ==================== 侧边目录导航 ==================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-tag">PhD Micro I · Lecture 01</span>
+        <h1>数理地基：凸分析、紧性与偏好的拓扑基础</h1>
+        <p>Mas-Colell / Jehle–Reny 体系</p>
+      </div>
+      <ul class="nav-list" id="navList">
+        <li><a href="#intro" class="active">引言：三大基本问题</a></li>
+        <li>
+          <a href="#sec1">第一节：拓扑与紧性</a>
+          <ul class="nav-sub">
+            <li><a href="#sec1-defs">度量、开集、闭集与紧集</a></li>
+            <li><a href="#lab1">实验 1：预算集紧性诊断器</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec2">第二节：凸集与拟凹函数</a>
+          <ul class="nav-sub">
+            <li><a href="#sec2-convex">凸集与 Hessian 判别法</a></li>
+            <li><a href="#sec2-quasi">拟凹性与单调变换</a></li>
+            <li><a href="#sec2-comp">凸性保真与定义法证明</a></li>
+            <li><a href="#lab2">实验 2：凹 vs. 拟凹实验室</a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec3">第三节：偏好与效用表示</a>
+          <ul class="nav-sub">
+            <li><a href="#sec3-axioms">理性公理与连续性</a></li>
+            <li><a href="#sec3-counter">词典序与感知阈值反例</a></li>
+            <li><a href="#lab3">实验 3：偏好反例模拟器</a></li>
+          </ul>
+        </li>
+      </ul>
+    </aside>
+
+    <!-- ==================== 主内容区 ==================== -->
+    <main class="main">
+      <!-- Hero & 思维导图 -->
+      <section class="hero" id="intro">
+        <div class="hero-meta">高级微观经济学 I · 第一讲交互式网页讲义</div>
+        <h2>数理地基：凸分析、紧性与偏好的拓扑基础</h2>
+        <p class="hero-lead">
+          现代微观经济学以理性选择与约束最优化为核心引擎。本讲围绕以下三个基本数学问题展开，下方卡片默认展示核心结论与直觉，点击可展开完整数学证明与经济学翻译。
+        </p>
+        <div class="mindmap">
+          <div class="mind-node">
+            <div class="node-q">问题 I · 解的存在性</div>
+            <h4>拓扑与紧性</h4>
+            <p>可行集何时封闭且有界？<strong>Heine–Borel</strong> 与 <strong>Weierstrass 极值定理</strong>保证最优消费束存在。</p>
+          </div>
+          <div class="mind-node">
+            <div class="node-q">问题 II · 唯一性与充分性</div>
+            <h4>凸集与拟凹性</h4>
+            <p>一阶条件何时充分？<strong>凸预算集</strong> + <strong>拟凹效用</strong>保证局部最优即全局最优与多样化消费。</p>
+          </div>
+          <div class="mind-node">
+            <div class="node-q">问题 III · 效用表示</div>
+            <h4>偏好拓扑基础</h4>
+            <p>二元偏好 $\succsim$ 何时可数值化？<strong>完备性 + 传递性 + 连续性</strong> $\implies$ <strong>Debreu 表示定理</strong>。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 第一节 ==================== -->
+      <section class="section-block" id="sec1">
+        <h2 class="section-title">第一节：$\mathbb{R}^n$ 中的拓扑与紧性</h2>
+
+        <div class="card-grid" id="sec1-defs">
+          <article class="math-card type-def">
+            <div class="card-header">
+              <span class="card-badge">定义 1.1</span>
+              <h3 class="card-title">欧氏度量、$\epsilon$-开球、开集与闭集</h3>
+            </div>
+            <div class="card-body">
+              <p>欧氏距离：$d(x,y)=\|x-y\|=\sqrt{\sum_{i=1}^n(x_i-y_i)^2}$；$\epsilon$-开球：$B_\epsilon(x^0)=\{x\in\mathbb{R}^n : d(x,x^0)<\epsilon\}$。</p>
+              <p><strong>开集</strong>：$\forall x\in S,\exists \epsilon>0$ 使 $B_\epsilon(x)\subseteq S$。<strong>闭集</strong>：补集 $S^c=\mathbb{R}^n\setminus S$ 为开集。</p>
+            </div>
+            <div class="card-actions">
+              <button class="toggle-btn" data-target="proof-1-1">展开序列闭性等价证明</button>
+              <button class="toggle-btn" data-target="econ-1-1">经济学翻译</button>
+            </div>
+            <div class="collapsible-panel" id="proof-1-1">
+              <p><strong>命题（序列闭性）：</strong> $S$ 为闭集 $\iff$ 对 $S$ 中任意收敛序列 $x^k\to x^*$，必有 $x^*\in S$。</p>
+              <p><strong>证明：</strong>（$\Rightarrow$）若 $x^*\notin S$，则 $x^*\in S^c$。因 $S^c$ 为开集，存在 $\epsilon>0$ 使 $B_\epsilon(x^*)\subseteq S^c$，与 $x^k\to x^*$（最终落入 $B_\epsilon(x^*)$）矛盾。（$\Leftarrow$）若 $S^c$ 非开集，则存在 $x^*\in S^c$ 使 $\forall k\ge 1$ 存在 $x^k\in B_{1/k}(x^*)\cap S$。此序列满足 $x^k\to x^*$，由序列闭性得 $x^*\in S$，矛盾。</p>
+            </div>
+            <div class="collapsible-panel econ-panel" id="econ-1-1">
+              <p><strong>经济学翻译：</strong> 闭集意味着“边界上的点也是可行的”。如果预算集把 $\le$ 换成 $<$（消费必须严格小于收入），消费者可以无限逼近预算线却永远无法花完最后一分钱，最优解就会“掉出”集合之外。</p>
+            </div>
+          </article>
+
+          <article class="math-card type-thm">
+            <div class="card-header">
+              <span class="card-badge">定理 1.1 &amp; 1.2</span>
+              <h3 class="card-title">Heine–Borel 定理与 Weierstrass 极值定理</h3>
+            </div>
+            <div class="card-body">
+              <p><strong>Heine–Borel：</strong> 在 $\mathbb{R}^n$ 中，$K$ 为紧集 $\iff K$ 既是<strong>闭集</strong>又是<strong>有界集</strong>（$\exists M>0, \forall x\in K, \|x\|\le M$）。</p>
+              <p><strong>Weierstrass：</strong> 非空紧集 $K\subseteq\mathbb{R}^n$ 上的连续实值函数 $f:K\to\mathbb{R}$ 必有最大值与最小值。</p>
+            </div>
+            <div class="card-actions">
+              <button class="toggle-btn" data-target="proof-1-2">展开预算集应用与反例</button>
+              <button class="toggle-btn" data-target="econ-1-2">经济学翻译</button>
+            </div>
+            <div class="collapsible-panel" id="proof-1-2">
+              <p>对于瓦尔拉斯预算集 $B(p,w)=\{x\in\mathbb{R}_+^n : p\cdot x \le w\}$：</p>
+              <ul>
+                <li>当 $p\gg 0, w\ge 0$ 时，$0\in B(p,w)$（非空）；闭半空间交集为闭集；$0\le x_i \le w/p_i$（有界）。由 Heine–Borel 知 $B(p,w)$ 紧，连续效用必有极大值。</li>
+                <li><strong>反例 1（开集）：</strong> $p\cdot x < w$，取 $u(x)=\sum x_i$，上确界无法取到。</li>
+                <li><strong>反例 2（无界）：</strong> $p=(0,1), w=1$，$x_1$ 可趋于 $+\infty$，$u=x_1+x_2$ 无最大值。</li>
+                <li><strong>反例 3（不连续）：</strong> $K=[0,1]$，$f(x)=x\;(x<1),\; f(1)=0$，上确界 $1$ 取不到。</li>
+              </ul>
+            </div>
+            <div class="collapsible-panel econ-panel" id="econ-1-2">
+              <p><strong>经济学翻译：</strong> 只要所有商品价格严格为正且预算约束包含等号，消费者的选择集就是紧集。此时任何连续偏好下的需求对应（Marshallian Demand）非空。</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- 交互实验 1 -->
+        <div class="lab-card" id="lab1">
+          <div class="lab-header">
+            <h3>交互实验 1：预算集拓扑与紧性诊断器</h3>
+            <span class="lab-subtitle">拖动或点击画布移动测试点 $x^0$ · 调整价格 $(p_1, p_2)$ 与不等号</span>
+          </div>
+          <div class="lab-body">
+            <div class="lab-canvas-pane">
+              <div class="canvas-wrap">
+                <canvas id="canvasLab1" width="560" height="360"></canvas>
+              </div>
+              <div class="lab-controls">
+                <div class="ctrl-row">
+                  <label>价格 $p_1$（可调为0）</label>
+                  <input type="range" id="l1-p1" min="0" max="4" step="0.2" value="1.0" />
+                  <span class="ctrl-val" id="l1-p1-val">1.0</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>价格 $p_2$</label>
+                  <input type="range" id="l1-p2" min="0" max="4" step="0.2" value="1.0" />
+                  <span class="ctrl-val" id="l1-p2-val">1.0</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>财富 $w$</label>
+                  <input type="range" id="l1-w" min="1" max="8" step="0.5" value="4.0" />
+                  <span class="ctrl-val" id="l1-w-val">4.0</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>开球半径 $\epsilon$</label>
+                  <input type="range" id="l1-eps" min="0.1" max="1.5" step="0.05" value="0.45" />
+                  <span class="ctrl-val" id="l1-eps-val">0.45</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>预算约束类型</label>
+                  <div class="btn-group">
+                    <button class="pill-btn active" id="l1-le">$\le$ 闭约束 ($p\cdot x \le w$)</button>
+                    <button class="pill-btn" id="l1-lt">$<$ 开约束 ($p\cdot x < w$)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-diag-pane">
+              <p class="diag-title">实时数学定义诊断面板</p>
+              <div class="diag-grid">
+                <div class="diag-item" id="l1-d-open"><div class="diag-label">开集 (Open)</div><div class="diag-status">—</div></div>
+                <div class="diag-item" id="l1-d-closed"><div class="diag-label">闭集 (Closed)</div><div class="diag-status">—</div></div>
+                <div class="diag-item" id="l1-d-bounded"><div class="diag-label">有界集 (Bounded)</div><div class="diag-status">—</div></div>
+                <div class="diag-item" id="l1-d-compact"><div class="diag-label">紧集 (Compact)</div><div class="diag-status">—</div></div>
+              </div>
+              <div class="diag-box" id="l1-d-weierstrass"></div>
+              <div class="diag-box" id="l1-d-ball"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 第二节 ==================== -->
+      <section class="section-block" id="sec2">
+        <h2 class="section-title">第二节：凸集、凹函数与拟凹函数</h2>
+
+        <div class="card-grid">
+          <article class="math-card type-def" id="sec2-convex">
+            <div class="card-header">
+              <span class="card-badge">定义 &amp; 命题 2.1</span>
+              <h3 class="card-title">凸集、凹函数与 Hessian 判别法</h3>
+            </div>
+            <div class="card-body">
+              <p><strong>凸集：</strong> $\forall x,y\in C, t\in[0,1],\; tx+(1-t)y\in C$。任意一族凸集的交集仍为凸集；预算集 $B(p,w)$ 为凸集。</p>
+              <p><strong>凹函数：</strong> $f(tx+(1-t)y) \ge tf(x)+(1-t)f(y)$。对 $f\in C^2(U)$，严格凹的充分条件是 Hessian 矩阵 $D^2f(x)$ 负定，即顺序主子式交替符号：$(-1)^k D_k(x) > 0$。</p>
+            </div>
+            <div class="card-actions">
+              <button class="toggle-btn" data-target="proof-2-1">展开预算集凸性证明</button>
+              <button class="toggle-btn" data-target="econ-2-1">经济学翻译</button>
+            </div>
+            <div class="collapsible-panel" id="proof-2-1">
+              <p>任取 $x,y\in B(p,w)$ 与 $t\in[0,1]$，令 $z=tx+(1-t)y$。因 $x_i,y_i\ge 0$ 且 $t,1-t\ge 0$，故 $z_i\ge 0$。又由内积线性性：$p\cdot z = t(p\cdot x)+(1-t)(p\cdot y)\le tw+(1-t)w = w$。因此 $z\in B(p,w)$。</p>
+            </div>
+            <div class="collapsible-panel econ-panel" id="econ-2-1">
+              <p><strong>经济学翻译：</strong> 凸预算集意味着如果两种消费束都买得起，它们的任意加权平均也一定买得起。凹函数刻画了“边际效用递减”，但这是基数性质。</p>
+            </div>
+          </article>
+
+          <article class="math-card type-thm" id="sec2-quasi">
+            <div class="card-header">
+              <span class="card-badge">定理 2.2 &amp; 例题</span>
+              <h3 class="card-title">拟凹性与上水平集等价定理 · 单调变换对比</h3>
+            </div>
+            <div class="card-body">
+              <p><strong>拟凹函数：</strong> $f(tx+(1-t)y) \ge \min\{f(x),f(y)\}$ $\iff$ 对任意 $\alpha\in\mathbb{R}$，上水平集 $S_\alpha(f)=\{x\in C: f(x)\ge\alpha\}$ 为凸集。</p>
+              <p><strong>单调变换：</strong> $f(x)=x^3$ 非凹但拟凹；$u(x_1,x_2)=(x_1+1)(x_2+1)$ 非凹，但 $\tilde{u}=\ln u = \ln(x_1+1)+\ln(x_2+1)$ 的 Hessian 负定（严格凹），故 $u$ 严格拟凹。在 $(1,1)$ 处 $\mathrm{MRS}^u=1$，而 $v(x_1,x_2)=(x_1+1)x_2$ 的 $\mathrm{MRS}^v=1/2$。</p>
+            </div>
+            <div class="card-actions">
+              <button class="toggle-btn" data-target="proof-2-2">展开等价定理与 Hessian 证明</button>
+              <button class="toggle-btn" data-target="econ-2-2">经济学翻译</button>
+            </div>
+            <div class="collapsible-panel" id="proof-2-2">
+              <p><strong>等价定理：</strong>（$\Rightarrow$）若 $x,y\in S_\alpha(f)$，则 $f(x),f(y)\ge\alpha$，由拟凹性 $f(tx+(1-t)y)\ge\min\{f(x),f(y)\}\ge\alpha$，故凸组合在 $S_\alpha(f)$ 中。（$\Leftarrow$）令 $\alpha=\min\{f(x),f(y)\}$，则 $x,y\in S_\alpha(f)$，由凸性得 $tx+(1-t)y\in S_\alpha(f)$，即 $f(tx+(1-t)y)\ge\alpha$。</p>
+              <p><strong>对数变换 Hessian：</strong> $D^2\tilde{u}=\mathrm{diag}(-(x_1+1)^{-2},-(x_2+1)^{-2})$，有 $D_1<0, D_2>0$，故 $\tilde{u}$ 严格凹 $\implies$ 严格拟凹 $\implies u=\exp(\tilde{u})$ 严格拟凹。</p>
+            </div>
+            <div class="collapsible-panel econ-panel" id="econ-2-2">
+              <p><strong>经济学翻译：</strong> 效用只具有序数意义，对效用函数作严格单调递增变换（如取对数或立方）不会改变无差异曲线和 MRS，因此真正具有经济学意义的是“拟凹性”（上轮廓集为凸集，对应偏好凸性与多样化倾向）。</p>
+            </div>
+          </article>
+
+          <article class="math-card type-thm" id="sec2-comp">
+            <div class="card-header">
+              <span class="card-badge">定理 2.3 &amp; 2.4</span>
+              <h3 class="card-title">凸性保真定理与定义法证明（不假设可微性）</h3>
+            </div>
+            <div class="card-body">
+              <p>1. 若 $f:\mathbb{R}^n\to\mathbb{R}$ 凸，$g:\mathbb{R}\to\mathbb{R}$ 凸且<strong>单调递增</strong>，则 $g\circ f$ 凸。（反例：$g(y)=-y$ 递减，则 $-x^2$ 凹）。</p>
+              <p>2. 若 $f:\mathbb{R}_+\to\mathbb{R}$ 正、递增且凹，则 $1/f$ 递减且凸。（反例：$f(x)=e^x$ 凸而非凹，但 $g(x)=1/f(x)=e^{-x}$ 仍递减且凸，说明凹性仅为充分条件）。</p>
+            </div>
+            <div class="card-actions">
+              <button class="toggle-btn" data-target="proof-2-3">展开纯定义法证明</button>
+            </div>
+            <div class="collapsible-panel" id="proof-2-3">
+              <p><strong>定理 2.3 证明：</strong> $f$ 凸 $\implies f(tx+(1-t)y)\le tf(x)+(1-t)f(y)$；因 $g$ 递增，不等号保向：$g(f(tx+(1-t)y))\le g(tf(x)+(1-t)f(y))$；再由 $g$ 凸得 $\le tg(f(x))+(1-t)g(f(y))$。</p>
+              <p><strong>定理 2.4 证明：</strong> $f$ 凹 $\implies f(tx+(1-t)y)\ge tf(x)+(1-t)f(y)>0$。因 $1/y$ 在 $(0,\infty)$ <strong>递减且凸</strong>，取倒数反转不等号：$\frac{1}{f(tx+(1-t)y)} \le \frac{1}{tf(x)+(1-t)f(y)} \le t\frac{1}{f(x)}+(1-t)\frac{1}{f(y)}$。</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- 交互实验 2 -->
+        <div class="lab-card" id="lab2">
+          <div class="lab-header">
+            <h3>交互实验 2：凹函数 vs. 拟凹函数对比实验室</h3>
+            <div class="btn-group">
+              <button class="pill-btn active" id="l2-mode-a">模式 A：单变量切片</button>
+              <button class="pill-btn" id="l2-mode-b">模式 B：二维无差异曲线 ($u$ vs. $v$)</button>
+            </div>
+          </div>
+          <div class="lab-body">
+            <div class="lab-canvas-pane">
+              <div class="canvas-wrap">
+                <canvas id="canvasLab2" width="560" height="360"></canvas>
+              </div>
+              <!-- Mode A Controls -->
+              <div class="lab-controls" id="l2-ctrl-a">
+                <div class="ctrl-row">
+                  <label>函数选择</label>
+                  <div class="btn-group">
+                    <button class="pill-btn active" data-fn="x3">$f(x)=x^3$</button>
+                    <button class="pill-btn" data-fn="ln">$f(x)=\ln(x+1)$</button>
+                    <button class="pill-btn" data-fn="x2">$f(x)=x^2$</button>
+                  </div>
+                </div>
+                <div class="ctrl-row">
+                  <label>端点 $x^1$</label>
+                  <input type="range" id="l2-x1" min="-1.5" max="1.8" step="0.05" value="-0.6" />
+                  <span class="ctrl-val" id="l2-x1-val">-0.60</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>端点 $x^2$</label>
+                  <input type="range" id="l2-x2" min="-1.5" max="1.8" step="0.05" value="1.4" />
+                  <span class="ctrl-val" id="l2-x2-val">1.40</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>凸组合权重 $t$</label>
+                  <input type="range" id="l2-t" min="0" max="1" step="0.02" value="0.5" />
+                  <span class="ctrl-val" id="l2-t-val">0.50</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>水平线高度 $y_0$</label>
+                  <input type="range" id="l2-y0" min="-2" max="4" step="0.1" value="0.5" />
+                  <span class="ctrl-val" id="l2-y0-val">0.50</span>
+                </div>
+              </div>
+              <!-- Mode B Controls -->
+              <div class="lab-controls" id="l2-ctrl-b" style="display:none;">
+                <div class="ctrl-row">
+                  <label>测试点 $x_1$</label>
+                  <input type="range" id="l2-bx1" min="0.2" max="4.0" step="0.1" value="1.0" />
+                  <span class="ctrl-val" id="l2-bx1-val">1.0</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>测试点 $x_2$</label>
+                  <input type="range" id="l2-bx2" min="0.2" max="4.0" step="0.1" value="1.0" />
+                  <span class="ctrl-val" id="l2-bx2-val">1.0</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>快捷预设</label>
+                  <div class="btn-group">
+                    <button class="pill-btn" id="l2-preset-11">重置到 $(1,1)$ 经典对比点</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-diag-pane">
+              <p class="diag-title">实时数学定义诊断面板</p>
+              <div class="diag-grid">
+                <div class="diag-item" id="l2-d-concave"><div class="diag-label">凹性不等式</div><div class="diag-status">—</div></div>
+                <div class="diag-item" id="l2-d-quasi"><div class="diag-label">拟凹性 (上水平集凸)</div><div class="diag-status">—</div></div>
+              </div>
+              <div class="diag-box" id="l2-d-detail1"></div>
+              <div class="diag-box" id="l2-d-detail2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 第三节 ==================== -->
+      <section class="section-block" id="sec3">
+        <h2 class="section-title">第三节：偏好关系、连续性与效用表示</h2>
+
+        <div class="card-grid">
+          <article class="math-card type-def" id="sec3-axioms">
+            <div class="card-header">
+              <span class="card-badge">定义 &amp; 定理 3.1</span>
+              <h3 class="card-title">理性公理、偏好连续性与 Debreu 表示定理</h3>
+            </div>
+            <div class="card-body">
+              <p><strong>理性偏好：</strong> $\succsim$ 满足<strong>完备性</strong>（$\forall x,y,\; x\succsim y$ 或 $y\succsim x$）与<strong>传递性</strong>（$x\succsim y, y\succsim z \implies x\succsim z$）。</p>
+              <p><strong>连续性：</strong> $x\succ y \implies \exists \delta>0$ 使 $\forall x'\in B_\delta(x), y'\in B_\delta(y)$ 有 $x'\succ y'$ $\iff$ 上轮廓集 $\succsim(x)$ 与下轮廓集 $\precsim(x)$ 皆为闭集。</p>
+              <p><strong>Debreu 表示定理：</strong> 若 $\mathbb{R}_+^l$ 上的偏好 $\succsim$ 满足完备性、传递性与连续性，则存在连续效用函数 $u:\mathbb{R}_+^l\to\mathbb{R}$ 表示 $\succsim$。</p>
+            </div>
+            <div class="card-actions">
+              <button class="toggle-btn" data-target="proof-3-1">展开连续性等价证明</button>
+              <button class="toggle-btn" data-target="econ-3-1">经济学翻译</button>
+            </div>
+            <div class="collapsible-panel" id="proof-3-1">
+              <p>（$\Rightarrow$）若 $y\notin \succsim(x)$，由完备性知 $x\succ y$。由开球连续性存在 $\delta>0$ 使 $B_\delta(y)\cap X \subseteq X\setminus \succsim(x)$，故补集为开集，$\succsim(x)$ 为闭集。同理 $\precsim(x)$ 为闭集。（$\Leftarrow$）若存在 $x^k\to x, y^k\to y$ 且 $x\succ y$ 但 $y^k\succsim x^k$，由偏好闭性取极限得 $y\succsim x$，矛盾。</p>
+            </div>
+            <div class="collapsible-panel econ-panel" id="econ-3-1">
+              <p><strong>经济学翻译：</strong> 连续性排除“某种商品拥有绝对优先级”的极端情况，确保微小的价格或数量变化不会导致偏好发生跳跃。</p>
+            </div>
+          </article>
+
+          <article class="math-card type-ex" id="sec3-counter">
+            <div class="card-header">
+              <span class="card-badge">反例 3.1 &amp; 3.2</span>
+              <h3 class="card-title">词典序连续性破缺 &amp; 感知阈值无差异传递性破缺</h3>
+            </div>
+            <div class="card-body">
+              <p><strong>词典序 $\succsim_L$：</strong> $x\succsim_L y \iff x_1>y_1$ 或 $(x_1=y_1 \text{ 且 } x_2\ge y_2)$。取 $x=(1,1), y=(1,0)$ 与序列 $z^n=(1+1/n,0)\to y$，有 $z^n\succ_L x$ 但 $x\succ_L y$，上轮廓集 $\succsim_L(x)$ 非闭。</p>
+              <p><strong>感知阈值偏好：</strong> $x\succ y \iff V(x)>V(y)+1$，$x\sim y \iff |V(x)-V(y)|\le 1$。$\succ$ 具有传递性，但 $\sim$ 不传递（如 $1.8 \sim 1.0 \sim 0.2$ 但 $1.8 \succ 0.2$）。</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- 交互实验 3 -->
+        <div class="lab-card" id="lab3">
+          <div class="lab-header">
+            <h3>交互实验 3：偏好公理反例模拟器</h3>
+            <div class="btn-group">
+              <button class="pill-btn active" id="l3-tab-lex">Tab 1：词典序连续性破坏</button>
+              <button class="pill-btn" id="l3-tab-jnd">Tab 2：感知阈值半序偏好</button>
+            </div>
+          </div>
+          <div class="lab-body">
+            <div class="lab-canvas-pane">
+              <div class="canvas-wrap">
+                <canvas id="canvasLab3" width="560" height="360"></canvas>
+              </div>
+              <!-- Tab 1 Controls -->
+              <div class="lab-controls" id="l3-ctrl-lex">
+                <div class="ctrl-row">
+                  <label>序列下标 $n$</label>
+                  <input type="range" id="l3-n" min="1" max="50" step="1" value="3" />
+                  <span class="ctrl-val" id="l3-n-val">n = 3</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>开球半径 $\delta$</label>
+                  <input type="range" id="l3-delta" min="0.05" max="0.6" step="0.01" value="0.25" />
+                  <span class="ctrl-val" id="l3-delta-val">0.25</span>
+                </div>
+              </div>
+              <!-- Tab 2 Controls -->
+              <div class="lab-controls" id="l3-ctrl-jnd" style="display:none;">
+                <div class="ctrl-row">
+                  <label>指标 $V(x)$</label>
+                  <input type="range" id="l3-vx" min="0" max="3" step="0.1" value="1.8" />
+                  <span class="ctrl-val" id="l3-vx-val">1.8</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>指标 $V(x')$</label>
+                  <input type="range" id="l3-vxp" min="0" max="3" step="0.1" value="1.0" />
+                  <span class="ctrl-val" id="l3-vxp-val">1.0</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>指标 $V(x'')$</label>
+                  <input type="range" id="l3-vxpp" min="0" max="3" step="0.1" value="0.2" />
+                  <span class="ctrl-val" id="l3-vxpp-val">0.2</span>
+                </div>
+                <div class="ctrl-row">
+                  <label>反例预设</label>
+                  <div class="btn-group">
+                    <button class="pill-btn" id="l3-preset-1">加载 $\sim$ 传递性破坏</button>
+                    <button class="pill-btn" id="l3-preset-2">加载混合传递性破坏</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="lab-diag-pane">
+              <p class="diag-title">实时数学定义诊断面板</p>
+              <div class="diag-grid" id="l3-diag-grid">
+                <div class="diag-item" id="l3-d-1"><div class="diag-label">状态 1</div><div class="diag-status">—</div></div>
+                <div class="diag-item" id="l3-d-2"><div class="diag-label">状态 2</div><div class="diag-status">—</div></div>
+              </div>
+              <div class="diag-box" id="l3-d-main"></div>
+              <div class="diag-box" id="l3-d-sub"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
