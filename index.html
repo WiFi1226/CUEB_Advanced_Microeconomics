@@ -3,413 +3,2006 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>高级微观经济学 I · 90 分钟冲刺讲义</title>
-  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="styles.css" />
+  <title>高级微观经济学 I · 全套交互式几何实验室</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-page: #f6f7f9;
+      --surface-bright: #ffffff;
+      --surface-dim: #f0f2f5;
+      --surface-container: #e8ecf1;
+      --on-surface: #111418;
+      --on-surface-variant: #5a6270;
+      --on-surface-low: rgba(17, 20, 24, 0.08);
+      --stroke-default: #dfe3ea;
+      --primary: #2575fc;
+      --primary-container: #e3eeff;
+      --chart-1: #2575fc;
+      --chart-2: #5b6e9e;
+      --chart-3: #1b8a4b;
+      --chart-4: #d97706;
+      --chart-5: #7c3aed;
+      --chart-6: #c84288;
+      --error: #dc2626;
+      --r-xl: 28px;
+      --r-l: 20px;
+      --r-m: 12px;
+      --r-full: 999px;
+      --ff-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --ff-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg-page: #0c0e12;
+        --surface-bright: #161920;
+        --surface-dim: #1e222b;
+        --surface-container: #262b36;
+        --on-surface: #edf0f5;
+        --on-surface-variant: #9aa3b2;
+        --on-surface-low: rgba(255, 255, 255, 0.10);
+        --stroke-default: #2c323f;
+        --primary: #6ba3ff;
+        --primary-container: #192b4d;
+        --chart-1: #6ba3ff;
+        --chart-2: #96a7d6;
+        --chart-3: #4ade80;
+        --chart-4: #fbbf24;
+        --chart-5: #c084fc;
+        --chart-6: #f472b6;
+        --error: #f87171;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-page: #0c0e12;
+      --surface-bright: #161920;
+      --surface-dim: #1e222b;
+      --surface-container: #262b36;
+      --on-surface: #edf0f5;
+      --on-surface-variant: #9aa3b2;
+      --on-surface-low: rgba(255, 255, 255, 0.10);
+      --stroke-default: #2c323f;
+      --primary: #6ba3ff;
+      --primary-container: #192b4d;
+      --chart-1: #6ba3ff;
+      --chart-2: #96a7d6;
+      --chart-3: #4ade80;
+      --chart-4: #fbbf24;
+      --chart-5: #c084fc;
+      --chart-6: #f472b6;
+      --error: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--ff-sans);
+      background-color: var(--bg-page);
+      color: var(--on-surface);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none !important;
+        border-bottom: 1px solid var(--stroke-default);
+      }
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      background: var(--surface-bright);
+      border-right: 1px solid var(--stroke-default);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand-header {
+      padding: 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+      line-height: 1.3;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .theme-btn {
+      background: var(--surface-dim);
+      border: 1px solid var(--stroke-default);
+      color: var(--on-surface);
+      border-radius: var(--r-full);
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+      padding: 4px 10px;
+    }
+
+    .nav-item {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--on-surface);
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: var(--r-m);
+      font-family: var(--ff-sans);
+      font-size: 13px;
+      line-height: 1.35;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-dim);
+    }
+
+    .nav-item.active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .badge-tag {
+      font-family: var(--ff-mono);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: var(--r-full);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      flex-shrink: 0;
+    }
+
+    .nav-item.active .badge-tag {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Main Workspace */
+    .main-stage {
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .widget-container {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-panel {
+      background: var(--surface-bright);
+      border: 1px solid var(--stroke-default);
+      border-radius: var(--r-xl);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 4px 0;
+    }
+
+    .hero-formula {
+      font-size: 13px;
+      color: var(--on-surface-variant);
+      margin: 0;
+      font-family: var(--ff-mono);
+    }
+
+    .chapter-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: var(--r-full);
+      background: var(--primary-container);
+      color: var(--primary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric-cell {
+      background: var(--surface-dim);
+      border-radius: var(--r-l);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: var(--ff-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--on-surface-variant);
+      font-family: var(--ff-mono);
+    }
+
+    .viz-panel {
+      background: var(--surface-bright);
+      border: 1px solid var(--stroke-default);
+      border-radius: var(--r-xl);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      border-radius: var(--r-l);
+      background: var(--bg-page);
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding: 2px 6px;
+      font-size: 12px;
+      color: var(--on-surface-variant);
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .line-sample {
+      width: 16px;
+      height: 0;
+      border-top-width: 2.5px;
+      border-top-style: solid;
+      display: inline-block;
+    }
+
+    .banner-strip {
+      background: var(--surface-dim);
+      border-radius: var(--r-m);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .control-deck {
+      background: var(--surface-bright);
+      border: 1px solid var(--stroke-default);
+      border-radius: var(--r-xl);
+      padding: 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .seg-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-dim);
+      padding: 5px;
+      border-radius: var(--r-full);
+    }
+
+    .seg-btn {
+      flex: 1 1 auto;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--on-surface-variant);
+      padding: 7px 14px;
+      border-radius: var(--r-full);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--surface-bright);
+      color: var(--on-surface);
+      border-color: var(--stroke-default);
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .val-pill {
+      font-family: var(--ff-mono);
+      font-weight: 600;
+      background: var(--surface-dim);
+      padding: 3px 10px;
+      border-radius: var(--r-m);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .action-btn {
+      background: var(--primary-container);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: var(--r-full);
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .action-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+  </style>
 </head>
 <body>
-  <button class="mobile-toggle" id="mobileToggle">课程目录</button>
-
-  <div class="layout">
-    <!-- ==================== 左侧固定层级目录导航 ==================== -->
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <span class="brand-tag">PhD Micro I · 90min 冲刺</span>
-        <h1>从个体最优化到一般均衡的计算与理论闭环</h1>
-        <p>切点几何 · 包络定理 · 对偶转换</p>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div>
+          <h1 class="brand-title">高级微观经济学 I</h1>
+          <p class="brand-sub">交互式几何实验室 · 全 10 模块</p>
+        </div>
+        <button type="button" class="theme-btn" id="themeToggle">深/浅色</button>
       </div>
-      <ul class="nav-tree">
-        <li class="nav-act">
-          <button class="nav-act-btn active" data-act="act1">第一幕：消费者理论闭环</button>
-          <ul class="nav-sub">
-            <li><a href="#m1-1" data-act="act1" class="active">1.1 对偶闭环 (UMP ↔ EMP)</a></li>
-            <li><a href="#m1-2" data-act="act1">1.2 福利测度与 Slutsky 分解</a></li>
-          </ul>
-        </li>
-        <li class="nav-act">
-          <button class="nav-act-btn" data-act="act2">第二幕：生产者镜像迁移</button>
-          <ul class="nav-sub">
-            <li><a href="#m2-1" data-act="act2">2.1 成本对偶与 Shephard</a></li>
-            <li><a href="#m2-2" data-act="act2">2.2 利润边界与 Le Chatelier</a></li>
-          </ul>
-        </li>
-        <li class="nav-act">
-          <button class="nav-act-btn" data-act="act3">第三幕：不确定性与保险</button>
-          <ul class="nav-sub">
-            <li><a href="#m3-1" data-act="act3">3.1 弦线与风险度量 (vNM)</a></li>
-            <li><a href="#m3-2" data-act="act3">3.2 状态空间与保险配置</a></li>
-          </ul>
-        </li>
-        <li class="nav-act">
-          <button class="nav-act-btn" data-act="act4">第四幕：一般均衡与福利</button>
-          <ul class="nav-sub">
-            <li><a href="#m4-1" data-act="act4">4.1 Edgeworth 盒与两大定理</a></li>
-          </ul>
-        </li>
-      </ul>
+
+      <div class="nav-group">
+        <div class="nav-group-title">第一章 · 数理基础</div>
+        <button type="button" class="nav-item active" data-viz="v11">
+          <span>拓扑开球与 Weierstrass 反例</span><span class="badge-tag">1.1</span>
+        </button>
+        <button type="button" class="nav-item" data-viz="v12">
+          <span>基数凹凸 vs. 序数拟凹性</span><span class="badge-tag">1.2</span>
+        </button>
+        <button type="button" class="nav-item" data-viz="v13">
+          <span>位似偏好射线缩放器</span><span class="badge-tag">1.3</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">第二章 · 消费者理论</div>
+        <button type="button" class="nav-item" data-viz="v21">
+          <span>Slutsky 三点分解 (A→B→C)</span><span class="badge-tag">2.1</span>
+        </button>
+        <button type="button" class="nav-item" data-viz="v22">
+          <span>间接效用 v(p,m) 价格拟凸性</span><span class="badge-tag">2.2</span>
+        </button>
+        <button type="button" class="nav-item" data-viz="v23">
+          <span>补偿变化 CV 与等价变化 EV</span><span class="badge-tag">2.3</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">第三章 · 生产者理论</div>
+        <button type="button" class="nav-item" data-viz="v31">
+          <span>SAC 与 LAC 成本下包络线</span><span class="badge-tag">3.1</span>
+        </button>
+        <button type="button" class="nav-item" data-viz="v32">
+          <span>利润最大化与规模报酬跃迁</span><span class="badge-tag">3.2</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">第四章 · 一般均衡与福利</div>
+        <button type="button" class="nav-item" data-viz="v41">
+          <span>Edgeworth 盒与瓦尔拉斯均衡</span><span class="badge-tag">4.1</span>
+        </button>
+        <button type="button" class="nav-item" data-viz="v42">
+          <span>福利第二定理与非凸反例</span><span class="badge-tag">4.2</span>
+        </button>
+      </div>
     </aside>
 
-    <!-- ==================== 右侧四幕动态切换主视区 ==================== -->
-    <main class="main">
-      <div class="top-act-bar">
-        <button class="act-tab active" data-act="act1">第一幕：消费者对偶与福利</button>
-        <button class="act-tab" data-act="act2">第二幕：生产者对偶与供给</button>
-        <button class="act-tab" data-act="act3">第三幕：不确定性与保险</button>
-        <button class="act-tab" data-act="act4">第四幕：一般均衡与福利定理</button>
+    <!-- Main Interactive Stage -->
+    <main class="main-stage">
+      <div class="widget-container">
+        <!-- Hero Metrics Panel -->
+        <section class="hero-panel">
+          <div class="hero-top">
+            <div>
+              <h2 class="hero-title" id="heroTitle"></h2>
+              <p class="hero-formula" id="heroFormula"></p>
+            </div>
+            <span class="chapter-pill" id="chapterPill"></span>
+          </div>
+          <div class="metrics-grid" id="metricsGrid"></div>
+        </section>
+
+        <!-- Canvas Visualization Panel -->
+        <section class="viz-panel">
+          <div class="canvas-box">
+            <canvas id="mainCanvas"></canvas>
+          </div>
+          <div class="legend-strip" id="legendStrip"></div>
+          <div class="banner-strip">
+            <span id="bannerLeft" style="font-weight: 500;"></span>
+            <span id="bannerRight" style="color: var(--primary); font-weight: 600;"></span>
+          </div>
+        </section>
+
+        <!-- Dynamic Controls Deck -->
+        <section class="control-deck" id="controlsDeck"></section>
       </div>
-
-      <!-- ==================== 第一幕 ==================== -->
-      <section class="act-panel active" id="act1">
-        <div class="act-banner">
-          <h2>第一幕：消费者理论的完整闭环——对偶、分解与福利</h2>
-          <p>核心逻辑链条：原始问题 UMP 与对偶问题 EMP 共享同一切点 $\implies$ 四大恒等式 $\implies$ 包络定理导出 Shephard 引理与 Roy 恒等式 $\implies$ 全微分导出 Slutsky 方程与 CV/EV/DWL。</p>
-        </div>
-
-        <!-- 板块 A：1.1 对偶闭环 -->
-        <div class="module-block" id="m1-1">
-          <h3 class="module-title">1.1 对偶闭环：左右双栏对照与核心定理抽屉</h3>
-
-          <div class="dual-grid">
-            <div class="world-card primal">
-              <span class="world-badge">原始问题世界 · UMP</span>
-              <h4>效用最大化问题（给定预算线，推高无差异曲线）</h4>
-              <p>$$v(p,w) = \max_{x\ge 0} u(x) \quad \text{s.t.} \quad p\cdot x \le w$$</p>
-              <p style="font-size:13px;color:var(--ink-muted);">最优解：马歇尔需求 $\bar{x}(p,w)$；值函数：间接效用 $v(p,w)$。</p>
-              <div class="mini-canvas-wrap">
-                <canvas id="canvasMiniUMP" width="420" height="180"></canvas>
-              </div>
-            </div>
-            <div class="world-card dual">
-              <span class="world-badge">对偶问题世界 · EMP</span>
-              <h4>支出最小化问题（给定无差异曲线，压低等支出线）</h4>
-              <p>$$e(p,u) = \min_{x\ge 0} p\cdot x \quad \text{s.t.} \quad u(x) \ge u$$</p>
-              <p style="font-size:13px;color:var(--ink-muted);">最优解：Hicks 需求 $h(p,u)$；值函数：支出函数 $e(p,u)$。</p>
-              <div class="mini-canvas-wrap">
-                <canvas id="canvasMiniEMP" width="420" height="180"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <div class="accordion-list">
-            <div class="acc-card">
-              <button class="acc-head"><span>1. 直接效用函数 $u(x)$ 与拟凹性条件</span><span class="acc-tag">基础定义</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">核心直觉：$\forall x,y,\; u(tx+(1-t)y) \ge \min\{u(x),u(y)\}$，上轮廓集为凸集。</div>
-              <div class="acc-body">
-                <p><strong>逐步推导：</strong> 拟凹性是序数性质（在任意严格单调递增变换下不变），等价于无差异曲线向原点凸出（边际替代率 $\mathrm{MRS}_{12} = \frac{\partial u/\partial x_1}{\partial u/\partial x_2}$ 递减）。在消费空间 $\mathbb{R}_+^n$ 上，严格拟凹保证 UMP 与 EMP 在任意正价格下均有唯一切点解。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>2. 马歇尔需求 $\bar{x}(p,w)$ 及其零次齐次性</span><span class="acc-tag">UMP 最优解</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">核心公式：$\bar{x}(\lambda p, \lambda w) = \bar{x}(p, w)\;(\forall \lambda > 0)$，无货币幻觉。</div>
-              <div class="acc-body">
-                <p><strong>证明：</strong> 将价格与收入同乘 $\lambda > 0$，预算集 $B(\lambda p, \lambda w) = \{x\ge 0 : \lambda p\cdot x \le \lambda w\} = B(p,w)$ 完全不变，目标函数 $u(x)$ 亦不变，故最优点 $\bar{x}(p,w)$ 保持不变。配合局部非饱和性，满足预算恒等式 $p\cdot \bar{x}(p,w) \equiv w$。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>3. 间接效用函数 $v(p,w)$ 及其对价格的拟凸性证明</span><span class="acc-tag">UMP 值函数</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">核心结论：$v(p,w)$ 关于 $(p,w)$ 零次齐次、对 $p$ 递减、对 $w$ 递增，且对 $(p,w)$ 拟凸。</div>
-              <div class="acc-body">
-                <p><strong>拟凸性证明：</strong> 需证下水平集 $\{(p,w) : v(p,w) \le \bar{v}\}$ 为凸集。设 $v(p^1,w^1)\le\bar{v}$ 且 $v(p^2,w^2)\le\bar{v}$，令 $(p^t,w^t)=t(p^1,w^1)+(1-t)(p^2,w^2)$。对任意 $x\in B(p^t,w^t)$，有 $t(p^1\cdot x-w^1)+(1-t)(p^2\cdot x-w^2)\le 0$，故必有 $x\in B(p^1,w^1)$ 或 $x\in B(p^2,w^2)$，即 $B(p^t,w^t)\subseteq B(p^1,w^1)\cup B(p^2,w^2)$。于是 $u(x)\le \max\{v(p^1,w^1),v(p^2,w^2)\}\le\bar{v}$，从而 $v(p^t,w^t)\le\bar{v}$。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>4. 支出函数 $e(p,u)$ 及其对价格的凹性证明</span><span class="acc-tag">EMP 值函数</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">核心结论：$e(p,u)$ 关于 $p$ 一次齐次、递增且为<strong>凹函数</strong>（允许消费者绕开涨价商品）。</div>
-              <div class="acc-body">
-                <p><strong>凹性证明：</strong> 设 $p^t = tp^1+(1-t)p^2$，$x^t = h(p^t,u)$。因 $u(x^t)\ge u$，$x^t$ 在 $p^1, p^2$ 下皆为 EMP 可行解，故 $p^1\cdot x^t \ge e(p^1,u)$ 且 $p^2\cdot x^t \ge e(p^2,u)$。加权相加：$e(p^t,u) = p^t\cdot x^t = t(p^1\cdot x^t)+(1-t)(p^2\cdot x^t) \ge t e(p^1,u) + (1-t) e(p^2,u)$。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>5. Hicks 补偿需求 $h(p,u)$ 及其与 $\bar{x}(p,w)$ 的恒等映射</span><span class="acc-tag">对偶桥梁</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">四大恒等式：$v(p,e(p,u))=u$，$e(p,v(p,w))=w$，$\bar{x}(p,e(p,u))=h(p,u)$，$h(p,v(p,w))=\bar{x}(p,w)$。</div>
-              <div class="acc-body">
-                <p><strong>推导：</strong> 局部非饱和性保证 UMP 与 EMP 的约束边界均取等号，且在同一 $(p, w)$ 与 $u=v(p,w)$ 下两者优化的切点完全重合。由此将不可直接观测的补偿需求 $h(p,u)$ 映射为可观测的马歇尔需求 $\bar{x}(p,w)$。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>6. Shephard 引理（消费版：$h_i = \partial e/\partial p_i$ 与补偿需求法则）</span><span class="acc-tag">包络定理</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">核心结论：$h_i(p,u) = \frac{\partial e(p,u)}{\partial p_i}$，且 Slutsky 矩阵 $S_{ij}=\frac{\partial h_i}{\partial p_j}=\frac{\partial^2 e}{\partial p_i \partial p_j}$ 对称负半定。</div>
-              <div class="acc-body">
-                <p><strong>证明：</strong> 构造 EMP Lagrange 函数 $\mathcal{L}=p\cdot x+\mu(u-u(x))$。由包络定理，值函数对 $p_i$ 偏导等于 $\mathcal{L}$ 在最优点 $h(p,u)$ 对 $p_i$ 偏导，即 $h_i(p,u)$。再由 $e(p,u)$ 对 $p$ 的凹性，其 Hessian 矩阵 $D_p^2 e = D_p h$ 对称负半定，故自价格替代效应 $\frac{\partial h_i}{\partial p_i} \le 0$ 恒成立。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>7. Shephard 引理（生产迁移对照版：$z_i = \partial c/\partial w_i$ 镜像对比）</span><span class="acc-tag mirror">跨幕镜像</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">镜像映射：$u(x) \leftrightarrow f(z)$，$p \leftrightarrow w$，$e(p,u) \leftrightarrow c(w,q)$，$h_i(p,u) \leftrightarrow z_i(w,q)$。</div>
-              <div class="acc-body">
-                <p><strong>对比：</strong> 生产者的成本最小化 $\min w\cdot z \text{ s.t. } f(z)\ge q$ 在数学结构上与消费者 EMP 完全同构！因此成本函数 $c(w,q)$ 对要素价格 $w$ 同样一次齐次且为凹函数，条件要素需求 $z_i(w,q) = \frac{\partial c(w,q)}{\partial w_i}$，且 $\frac{\partial z_i}{\partial w_i} = \frac{\partial^2 c}{\partial w_i^2} \le 0$。</p>
-              </div>
-            </div>
-
-            <div class="acc-card">
-              <button class="acc-head"><span>8. Roy 恒等式（$\bar{x}_i = -(\partial v/\partial p_i)/(\partial v/\partial w)$ 全微分推导）</span><span class="acc-tag">全微分桥梁</span><span class="acc-arrow">▼</span></button>
-              <div class="acc-summary">核心公式：从给定间接效用函数 $v(p,w)$ 一键反推马歇尔需求 $\bar{x}_i(p,w)$。</div>
-              <div class="acc-body">
-                <p><strong>全微分推导：</strong> 对恒等式 $v(p, e(p,u)) \equiv u$ 两边关于 $p_i$ 求偏导：$\frac{\partial v}{\partial p_i} + \frac{\partial v}{\partial w}\frac{\partial e}{\partial p_i} = 0$。代入 Shephard 引理 $\frac{\partial e}{\partial p_i} = h_i(p,u)$ 并取 $u = v(p,w)$（此时 $h_i = \bar{x}_i$），移项即得 $\bar{x}_i(p,w) = -\frac{\partial v/\partial p_i}{\partial v/\partial w}$。</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 板块 B：1.2 福利与分解 -->
-        <div class="module-block" id="m1-2">
-          <h3 class="module-title">1.2 福利与分解：动态外壳移动几何实验室</h3>
-          <div class="lab-card">
-            <div class="lab-header">
-              <h3>动态外壳移动几何实验室 (Slutsky 分解 · CV / EV · DWL)</h3>
-              <button class="pill-btn action" id="l1-anim-btn">▶ 动画演示分步分解</button>
-            </div>
-            <div class="lab-body">
-              <div class="lab-canvas-pane">
-                <div class="canvas-wrap">
-                  <canvas id="canvasAct1Main" width="580" height="370"></canvas>
-                </div>
-                <div class="lab-controls">
-                  <div class="ctrl-row">
-                    <label>商品 1 涨价 $p_1^1$ ($p_1^0=1$)</label>
-                    <input type="range" id="a1-p1" min="1.2" max="3.2" step="0.1" value="2.2" />
-                    <span class="ctrl-val" id="a1-p1-val">2.2</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>初始收入 $w$ ($p_2=1$)</label>
-                    <input type="range" id="a1-w" min="6" max="12" step="0.5" value="10" />
-                    <span class="ctrl-val" id="a1-w-val">10.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>偏好份额 $\alpha$ ($u=x_1^\alpha x_2^{1-\alpha}$)</label>
-                    <input type="range" id="a1-alpha" min="0.2" max="0.8" step="0.05" value="0.5" />
-                    <span class="ctrl-val" id="a1-alpha-val">0.50</span>
-                  </div>
-                </div>
-              </div>
-              <div class="lab-diag-pane">
-                <p class="diag-title">Slutsky 分解与福利测度实时面板</p>
-                <div class="diag-grid">
-                  <div class="diag-item ok"><div class="diag-label">替代效应 SE ($A \to B$)</div><div class="diag-status" id="a1-se">—</div></div>
-                  <div class="diag-item warn"><div class="diag-label">收入效应 IE ($B \to C$)</div><div class="diag-status" id="a1-ie">—</div></div>
-                  <div class="diag-item bad"><div class="diag-label">补偿变差 CV</div><div class="diag-status" id="a1-cv">—</div></div>
-                  <div class="diag-item bad"><div class="diag-label">等价变差 EV</div><div class="diag-status" id="a1-ev">—</div></div>
-                </div>
-                <div class="diag-box" id="a1-slutsky-box"></div>
-                <div class="diag-box highlight-warn" id="a1-dwl-box"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 第二幕 ==================== -->
-      <section class="act-panel" id="act2">
-        <div class="act-banner" style="border-left-color: var(--teal);">
-          <h2>第二幕：生产者理论的镜像迁移——技术、成本与供给</h2>
-          <p>核心逻辑链条：成本最小化对偶（$c(w,q)$ 凹性与 Shephard 引理）$\implies$ 无约束利润最大化（$\pi(p,w)$ 凸性与 Hotelling 引理）$\implies$ 规模报酬边界与 Le Chatelier 原理。</p>
-        </div>
-
-        <div class="module-block" id="m2-1">
-          <h3 class="module-title">2.1 成本对偶 &amp; 2.2 利润边界与 Le Chatelier 实验室</h3>
-          <div class="lab-card" id="m2-2">
-            <div class="lab-header">
-              <h3>生产者对偶与规模报酬实验室</h3>
-              <div class="btn-group">
-                <button class="pill-btn active" id="a2-tab-1">Tab 1：等产量线与成本对偶</button>
-                <button class="pill-btn" id="a2-tab-2">Tab 2：规模报酬与利润边界</button>
-              </div>
-            </div>
-            <div class="lab-body">
-              <div class="lab-canvas-pane">
-                <div class="canvas-wrap">
-                  <canvas id="canvasAct2" width="580" height="360"></canvas>
-                </div>
-                <div class="lab-controls" id="a2-ctrl-1">
-                  <div class="ctrl-row">
-                    <label>目标产量 $q$</label>
-                    <input type="range" id="a2-q" min="1.5" max="4.5" step="0.2" value="2.5" />
-                    <span class="ctrl-val" id="a2-q-val">2.5</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>劳动工资 $w_L$</label>
-                    <input type="range" id="a2-wl" min="0.5" max="3.0" step="0.1" value="1.0" />
-                    <span class="ctrl-val" id="a2-wl-val">1.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>资本租金 $w_K$</label>
-                    <input type="range" id="a2-wk" min="0.5" max="3.0" step="0.1" value="1.0" />
-                    <span class="ctrl-val" id="a2-wk-val">1.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>短期固定资本 $\bar{K}$</label>
-                    <input type="range" id="a2-kbar" min="1.0" max="5.0" step="0.2" value="2.5" />
-                    <span class="ctrl-val" id="a2-kbar-val">2.5</span>
-                  </div>
-                </div>
-                <div class="lab-controls" id="a2-ctrl-2" style="display:none;">
-                  <div class="ctrl-row">
-                    <label>规模报酬 ($\alpha+\beta$)</label>
-                    <div class="btn-group">
-                      <button class="pill-btn active" data-rts="drs">DRS ($\alpha+\beta=0.8<1$)</button>
-                      <button class="pill-btn" data-rts="crs">CRS ($\alpha+\beta=1.0$)</button>
-                      <button class="pill-btn" data-rts="irs">IRS ($\alpha+\beta=1.3>1$)</button>
-                    </div>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>产出价格 $p$</label>
-                    <input type="range" id="a2-p" min="0.5" max="4.0" step="0.1" value="2.0" />
-                    <span class="ctrl-val" id="a2-p-val">2.0</span>
-                  </div>
-                </div>
-              </div>
-              <div class="lab-diag-pane">
-                <p class="diag-title">生产者对偶与边界实时诊断</p>
-                <div class="diag-grid">
-                  <div class="diag-item" id="a2-d-1"><div class="diag-label">状态 1</div><div class="diag-status">—</div></div>
-                  <div class="diag-item" id="a2-d-2"><div class="diag-label">状态 2</div><div class="diag-status">—</div></div>
-                </div>
-                <div class="diag-box" id="a2-box-1"></div>
-                <div class="diag-box" id="a2-box-2"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 第三幕 ==================== -->
-      <section class="act-panel" id="act3">
-        <div class="act-banner" style="border-left-color: var(--warn);">
-          <h2>第三幕：不确定性下的选择逻辑——基数效用、风险定价与配置</h2>
-          <p>核心逻辑链条：独立性公理 $\implies$ vNM 期望效用（正仿射唯一）$\implies$ Jensen 不等式与 CE/RP $\implies$ 状态空间切点与全额/部分保险定理。</p>
-        </div>
-
-        <div class="module-block" id="m3-1">
-          <h3 class="module-title">3.1 弦线风险度量 &amp; 3.2 保险状态空间联动实验室</h3>
-          <div class="lab-card" id="m3-2">
-            <div class="lab-header">
-              <h3>不确定性弦线与状态空间双画布实验室</h3>
-              <span style="font-size:12.5px;color:#cbd5e1;">左图：财富-效用曲线 $u(W)$ · 右图：状态空间 $(W_1, W_2)$ 与 $45^\circ$ 确定性线</span>
-            </div>
-            <div class="lab-body dual-canvases">
-              <div class="lab-canvas-pane">
-                <div class="canvas-wrap">
-                  <canvas id="canvasAct3Left" width="480" height="320"></canvas>
-                </div>
-                <div class="lab-controls">
-                  <div class="ctrl-row">
-                    <label>好状态财富 $W_1$</label>
-                    <input type="range" id="a3-w1" min="6" max="12" step="0.5" value="10" />
-                    <span class="ctrl-val" id="a3-w1-val">10.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>坏状态财富 $W_2$</label>
-                    <input type="range" id="a3-w2" min="1" max="5.5" step="0.5" value="2" />
-                    <span class="ctrl-val" id="a3-w2-val">2.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>CRRA 风险厌恶 $\sigma$</label>
-                    <input type="range" id="a3-sigma" min="0.1" max="2.5" step="0.1" value="1.0" />
-                    <span class="ctrl-val" id="a3-sigma-val">1.0</span>
-                  </div>
-                </div>
-                <div class="diag-box" id="a3-box-left"></div>
-              </div>
-              <div class="lab-canvas-pane" style="border-right:none;">
-                <div class="canvas-wrap">
-                  <canvas id="canvasAct3Right" width="480" height="320"></canvas>
-                </div>
-                <div class="lab-controls">
-                  <div class="ctrl-row">
-                    <label>事故概率 $\pi$</label>
-                    <input type="range" id="a3-pi" min="0.1" max="0.6" step="0.05" value="0.25" />
-                    <span class="ctrl-val" id="a3-pi-val">0.25</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>单位保费率 $\gamma$</label>
-                    <input type="range" id="a3-gamma" min="0.1" max="0.7" step="0.05" value="0.25" />
-                    <span class="ctrl-val" id="a3-gamma-val">0.25</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>快捷对比</label>
-                    <div class="btn-group">
-                      <button class="pill-btn" id="a3-fair-btn">精算公平 ($\gamma=\pi$)</button>
-                      <button class="pill-btn" id="a3-load-btn">附加保费 ($\gamma>\pi$)</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="diag-box" id="a3-box-right"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== 第四幕 ==================== -->
-      <section class="act-panel" id="act4">
-        <div class="act-banner" style="border-left-color: var(--ok);">
-          <h2>第四幕：一般均衡与福利定理——价格机制的巅峰与边界</h2>
-          <p>核心逻辑链条：Edgeworth 盒与 Walras 法则 $\implies$ 福利第一定理（竞争均衡即帕累托最优）$\implies$ 福利第二定理（凸偏好 + 分离超平面 + 一次性总付转移）。</p>
-        </div>
-
-        <div class="module-block" id="m4-1">
-          <h3 class="module-title">4.1 2×2 Edgeworth 盒与两大福利定理模拟器</h3>
-          <div class="lab-card">
-            <div class="lab-header">
-              <h3>Edgeworth 盒交互实验室（均衡射线 · 帕累托透镜 · 第二定理政策模拟）</h3>
-              <div class="btn-group">
-                <button class="pill-btn" id="a4-w2-toggle">福利第二定理政策模拟器：关</button>
-                <button class="pill-btn danger" id="a4-nonconvex-toggle">非凸偏好反例：关</button>
-              </div>
-            </div>
-            <div class="lab-body">
-              <div class="lab-canvas-pane">
-                <div class="canvas-wrap">
-                  <canvas id="canvasAct4" width="580" height="380"></canvas>
-                </div>
-                <div class="lab-controls">
-                  <div class="ctrl-row">
-                    <label>A 初始禀赋 $\omega_1^A$</label>
-                    <input type="range" id="a4-e1" min="1" max="9" step="0.2" value="2.0" />
-                    <span class="ctrl-val" id="a4-e1-val">2.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>A 初始禀赋 $\omega_2^A$</label>
-                    <input type="range" id="a4-e2" min="1" max="9" step="0.2" value="8.0" />
-                    <span class="ctrl-val" id="a4-e2-val">8.0</span>
-                  </div>
-                  <div class="ctrl-row">
-                    <label>偏好参数 $\alpha_A$ / $\alpha_B$</label>
-                    <input type="range" id="a4-aa" min="0.2" max="0.8" step="0.05" value="0.5" />
-                    <input type="range" id="a4-ab" min="0.2" max="0.8" step="0.05" value="0.5" />
-                    <span class="ctrl-val" id="a4-ab-val">0.5 / 0.5</span>
-                  </div>
-                  <div class="ctrl-row" id="a4-target-row" style="display:none;">
-                    <label>公平目标点 $X^\star$ 位置</label>
-                    <input type="range" id="a4-target" min="0.15" max="0.85" step="0.02" value="0.50" />
-                    <span class="ctrl-val" id="a4-target-val">50%</span>
-                  </div>
-                </div>
-              </div>
-              <div class="lab-diag-pane">
-                <p class="diag-title">一般均衡与福利定理实时面板</p>
-                <div class="diag-grid">
-                  <div class="diag-item ok"><div class="diag-label">均衡相对价格 $p_1^*/p_2^*$</div><div class="diag-status" id="a4-pstar">—</div></div>
-                  <div class="diag-item ok"><div class="diag-label">均衡配置 $(x_1^{A*}, x_2^{A*})$</div><div class="diag-status" id="a4-xstar">—</div></div>
-                </div>
-                <div class="diag-box highlight-ok" id="a4-box-1"></div>
-                <div class="diag-box" id="a4-box-2"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
   </div>
 
-  <script src="vendor/katex/katex.min.js"></script>
-  <script src="vendor/katex/contrib/auto-render.min.js"></script>
-  <script src="app.js"></script>
+  <script>
+    // Theme Switcher
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const isDark = cur === 'dark' || (!cur && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+      drawActiveModule();
+    });
+
+    function css(varName, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      return val || fallback;
+    }
+
+    function palette() {
+      return {
+        text: css('--on-surface', '#111418'),
+        muted: css('--on-surface-variant', '#5a6270'),
+        grid: css('--on-surface-low', 'rgba(0,0,0,0.08)'),
+        bg: css('--surface-bright', '#ffffff'),
+        c1: css('--chart-1', '#2575fc'),
+        c2: css('--chart-2', '#5b6e9e'),
+        c3: css('--chart-3', '#1b8a4b'),
+        c4: css('--chart-4', '#d97706'),
+        c5: css('--chart-5', '#7c3aed'),
+        c6: css('--chart-6', '#c84288'),
+        err: css('--error', '#dc2626')
+      };
+    }
+
+    // Shared Canvas Helper
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function setupCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 760;
+      const h = canvas.clientHeight || 390;
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { w, h };
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, dashed = false, lw = 2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lw;
+      if (dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ang = Math.atan2(dy, dx);
+      const hl = Math.min(8, len * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - hl * Math.cos(ang - Math.PI / 6), y2 - hl * Math.sin(ang - Math.PI / 6));
+      ctx.lineTo(x2 - hl * Math.cos(ang + Math.PI / 6), y2 - hl * Math.sin(ang + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPoint(x, y, color, label, dx = 8, dy = -8) {
+      const p = palette();
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = p.bg;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (label) {
+        ctx.font = '600 12px ' + css('--ff-sans', 'sans-serif');
+        ctx.fillStyle = p.text;
+        ctx.textAlign = dx < 0 ? 'right' : 'left';
+        ctx.textBaseline = dy < 0 ? 'bottom' : 'top';
+        ctx.fillText(label, x + dx, y + dy);
+      }
+      ctx.restore();
+    }
+
+    // Module State Store
+    let activeId = 'v11';
+    const appState = {
+      v11: { mode: 'compact', x: 0.75, eps: 0.20 },
+      v12: { view: 'cardinal', t: 0.45, transform: false },
+      v13: { pref: 'homothetic', m: 80, pRatio: 1.0 },
+      v21: { type: 'normal', p1New: 1.0 },
+      v22: { t: 0.50 },
+      v23: { preset: 'note7', p1New: 1.0, showCV: true, showEV: true },
+      v31: { tech: 'drs', q: 5.5, kBar: 4.0 },
+      v32: { r: 0.75, p: 4.0, tax: false },
+      v41: { caseType: 'interior', pRatio: 0.45, showLens: true },
+      v42: { targetX: 0.45, nonConvex: false }
+    };
+
+    function setHero(chapter, title, formula, metrics, legends, bLeft, bRight) {
+      document.getElementById('chapterPill').textContent = chapter;
+      document.getElementById('heroTitle').textContent = title;
+      document.getElementById('heroFormula').textContent = formula;
+      document.getElementById('bannerLeft').textContent = bLeft;
+      document.getElementById('bannerRight').textContent = bRight;
+
+      const grid = document.getElementById('metricsGrid');
+      grid.innerHTML = metrics.map(m => `
+        <div class="metric-cell">
+          <span class="metric-label"><span class="dot" style="background:${m.color}"></span>${m.label}</span>
+          <div class="metric-val">${m.val}</div>
+          <span class="metric-sub">${m.sub}</span>
+        </div>
+      `).join('');
+
+      const strip = document.getElementById('legendStrip');
+      strip.innerHTML = legends.map(l => `
+        <span class="legend-chip">
+          <span class="line-sample" style="border-top-color:${l.color}; border-top-style:${l.dash ? 'dashed' : 'solid'}"></span>${l.text}
+        </span>
+      `).join('');
+    }
+
+    // =========================================================================
+    // MODULE RENDERERS
+    // =========================================================================
+    const modules = {
+      // 1.1 Topology & Weierstrass
+      v11: {
+        buildControls() {
+          const s = appState.v11;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.mode==='compact'?'active':''}" onclick="updateState('v11','mode','compact',true)">紧集 [0,1] (有界且闭)</button>
+              <button class="seg-btn ${s.mode==='open'?'active':''}" onclick="updateState('v11','mode','open',true)">开集 (0,1) (缺闭性反例)</button>
+              <button class="seg-btn ${s.mode==='unbounded'?'active':''}" onclick="updateState('v11','mode','unbounded',true)">无界集 [0,+∞) (缺有界反例)</button>
+              <button class="seg-btn ${s.mode==='discont'?'active':''}" onclick="updateState('v11','mode','discont',true)">跳跃间断 (缺连续性反例)</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>当前测试点位置 x</span><span class="val-pill" id="v11_xv">${s.x.toFixed(2)}</span></div>
+              <input type="range" min="0.05" max="0.99" step="0.01" value="${s.x}" oninput="updateState('v11','x',parseFloat(this.value))">
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>开球检验半径 ε (B_ε(x) ⊂ S ?)</span><span class="val-pill" id="v11_ev">${s.eps.toFixed(2)}</span></div>
+              <input type="range" min="0.02" max="0.45" step="0.01" value="${s.eps}" oninput="updateState('v11','eps',parseFloat(this.value))">
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v11;
+          const padL = 65, padR = 45, padT = 35, padB = 55;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const maxX = s.mode === 'unbounded' ? 2.5 : 1.25;
+          const maxY = s.mode === 'unbounded' ? 2.5 : 1.35;
+          const toX = v => padL + (v / maxX) * pw;
+          const toY = v => padT + ph - (v / maxY) * ph;
+
+          // Axes
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+          // Function curve f(x) = x
+          ctx.strokeStyle = p.c1; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          if (s.mode === 'unbounded') {
+            ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(2.4), toY(2.4));
+          } else {
+            ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(1), toY(1));
+          }
+          ctx.stroke();
+
+          // Endpoints circles
+          if (s.mode === 'compact') {
+            drawPoint(toX(0), toY(0), p.c1, '最小值 (0,0)', 8, -8);
+            drawPoint(toX(1), toY(1), p.c3, '最大值 x*=(1,1)', 8, -4);
+          } else if (s.mode === 'open') {
+            [0, 1].forEach(v => {
+              ctx.fillStyle = p.bg; ctx.strokeStyle = p.err; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(toX(v), toY(v), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            });
+            ctx.fillStyle = p.err; ctx.font = '600 12px sans-serif';
+            ctx.fillText('空心边界 (1,1) ∉ S (踏空!)', toX(1) - 145, toY(1) - 10);
+          } else if (s.mode === 'discont') {
+            ctx.fillStyle = p.bg; ctx.strokeStyle = p.err; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(toX(1), toY(1), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawPoint(toX(1), toY(0.2), p.err, 'f(1)=0.2 (断点跌落)', -10, 8);
+          } else {
+            drawArrow(toX(2.1), toY(2.1), toX(2.45), toY(2.45), p.err, false, 2.5);
+            ctx.fillStyle = p.err; ctx.font = '600 12px sans-serif';
+            ctx.fillText('f(x) → +∞ (数值爆炸无上界)', toX(1.3), toY(2.2));
+          }
+
+          // Epsilon ball on X axis
+          const xVal = s.mode === 'unbounded' ? s.x * 2.2 : s.x;
+          const yVal = s.mode === 'discont' && Math.abs(xVal - 1) < 0.001 ? 0.2 : xVal;
+          const ballL = toX(xVal - s.eps), ballR = toX(xVal + s.eps);
+          const overflows = (s.mode !== 'unbounded' && (xVal - s.eps < 0 || xVal + s.eps > 1)) || (s.mode === 'unbounded' && xVal - s.eps < 0);
+
+          ctx.save();
+          ctx.fillStyle = overflows ? 'rgba(220,38,38,0.18)' : 'rgba(27,138,75,0.18)';
+          ctx.fillRect(ballL, toY(0) - 10, ballR - ballL, 20);
+          ctx.strokeStyle = overflows ? p.err : p.c3;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(ballL, toY(0)); ctx.lineTo(ballR, toY(0)); ctx.stroke();
+          ctx.restore();
+
+          drawPoint(toX(xVal), toY(0), p.c4, `x=${xVal.toFixed(2)}`, 0, 14);
+          drawPoint(toX(xVal), toY(yVal), p.c1, `f(x)=${yVal.toFixed(2)}`, -12, -10);
+
+          const distBnd = s.mode === 'unbounded' ? xVal : Math.min(xVal, 1 - xVal);
+          const exists = s.mode === 'compact';
+          setHero(
+            '第一章 · 数理基础',
+            '拓扑开球、闭集与 Weierstrass 极值定理',
+            'Weierstrass: S 非空紧致 (有界 + 闭) 且 f 连续 ⇒ ∃ x* ∈ S 使 f(x*) = max f',
+            [
+              { label: '当前点 x', val: xVal.toFixed(2), sub: `f(x) = ${yVal.toFixed(2)}`, color: p.c1 },
+              { label: '到最近边界距离', val: distBnd.toFixed(2), sub: overflows ? '开球越界 (非内点)' : 'B_ε(x) ⊂ S (内点)', color: overflows ? p.err : p.c3 },
+              { label: '集合拓扑属性', val: s.mode==='compact'?'紧集':(s.mode==='open'?'开集':(s.mode==='unbounded'?'无界闭集':'紧集')), sub: 'Heine-Borel 判别', color: p.c4 },
+              { label: '全局最大值状态', val: exists ? '存在 (1.00)' : '不存在!', sub: exists ? '在 x*=1 处取得' : '反例条件缺失', color: exists ? p.c3 : p.err }
+            ],
+            [
+              { color: p.c1, text: '目标函数 f(x) = x' },
+              { color: overflows ? p.err : p.c3, text: 'ε-开球邻域 B_ε(x)' }
+            ],
+            overflows ? '警告：开球 B_ε(x) 已超出可行域边界，若边界缺失则序列极限将“踏空”' : '当前开球 B_ε(x) 完全被集合包裹，x 为严格内点',
+            exists ? '三条件完备：最大值必然在集合内达成' : '三大条件缺一不可：极值点丢失'
+          );
+        }
+      },
+
+      // 1.2 Cardinal Concavity vs Ordinal Quasiconcavity
+      v12: {
+        buildControls() {
+          const s = appState.v12;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.view==='cardinal'?'active':''}" onclick="updateState('v12','view','cardinal',true)">基数视角：一维下图集 hypo(f)</button>
+              <button class="seg-btn ${s.view==='ordinal'?'active':''}" onclick="updateState('v12','view','ordinal',true)">序数视角：二维上等值集 S(y)</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>凸组合权重 t ∈ [0, 1]</span><span class="val-pill" id="v12_tv">${s.t.toFixed(2)}</span></div>
+              <input type="range" min="0" max="1" step="0.02" value="${s.t}" oninput="updateState('v12','t',parseFloat(this.value))">
+            </div>
+            <div class="toggles-row">
+              <label class="check-label">
+                <input type="checkbox" ${s.transform?'checked':''} onchange="updateState('v12','transform',this.checked,true)">
+                <span>施加严格单调变换 h(u) = u³（检验基数噪音 vs 序数内核）</span>
+              </label>
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v12;
+          const padL = 60, padR = 40, padT = 30, padB = 45;
+          const pw = w - padL - padR, ph = h - padT - padB;
+
+          if (s.view === 'cardinal') {
+            // f(x) = sqrt(x) vs h(f(x)) = x^1.5 on [0, 4]
+            const maxX = 4.2, maxY = s.transform ? 8.5 : 2.3;
+            const toX = v => padL + (v / maxX) * pw;
+            const toY = v => padT + ph - (v / maxY) * ph;
+            const fn = x => s.transform ? Math.pow(x, 1.5) : Math.sqrt(x);
+
+            ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+            // Hypograph shading
+            ctx.save();
+            ctx.fillStyle = s.transform ? 'rgba(220,38,38,0.10)' : 'rgba(37,117,252,0.12)';
+            ctx.beginPath();
+            ctx.moveTo(toX(0), toY(0));
+            for (let i = 0; i <= 100; i++) {
+              const xv = (4 * i) / 100;
+              ctx.lineTo(toX(xv), toY(fn(xv)));
+            }
+            ctx.lineTo(toX(4), toY(0));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Curve
+            ctx.strokeStyle = p.c1; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i <= 100; i++) {
+              const xv = (4 * i) / 100;
+              i === 0 ? ctx.moveTo(toX(xv), toY(fn(xv))) : ctx.lineTo(toX(xv), toY(fn(xv)));
+            }
+            ctx.stroke();
+
+            const x1 = 0.5, x2 = 3.6;
+            const y1 = fn(x1), y2 = fn(x2);
+            const xt = s.t * x1 + (1 - s.t) * x2;
+            const fxt = fn(xt);
+            const chordY = s.t * y1 + (1 - s.t) * y2;
+
+            // Chord
+            ctx.strokeStyle = p.c4; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(toX(x1), toY(y1)); ctx.lineTo(toX(x2), toY(y2)); ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawPoint(toX(x1), toY(y1), p.c1, 'x¹', -8, -8);
+            drawPoint(toX(x2), toY(y2), p.c1, 'x²', 8, -8);
+            drawPoint(toX(xt), toY(fxt), p.c3, 'f(xᵗ)', -10, -10);
+            drawPoint(toX(xt), toY(chordY), p.c4, '弦值', 10, 6);
+
+            const isConcave = !s.transform;
+            setHero(
+              '第一章 · 数理基础',
+              '基数凹凸性：下图集 hypo(f) 与割线弦不等式',
+              s.transform ? '变换后 f(x) = (x^0.5)³ = x^1.5 ⇒ 凹性被破坏，变为凸函数!' : '原始函数 f(x) = x^0.5 ⇒ f(tx¹+(1-t)x²) ≥ tf(x¹)+(1-t)f(x²) (凹函数)',
+              [
+                { label: '组合点函数值 f(xᵗ)', val: fxt.toFixed(2), sub: `xᵗ = ${xt.toFixed(2)}`, color: p.c3 },
+                { label: '弦线线性插值', val: chordY.toFixed(2), sub: 'tf(x¹)+(1-t)f(x²)', color: p.c4 },
+                { label: '凹性差值 Δ', val: (fxt - chordY).toFixed(2), sub: isConcave ? 'Δ ≥ 0 曲线在弦上方' : 'Δ < 0 曲线掉入弦下方', color: isConcave ? p.c3 : p.err },
+                { label: '单调变换影响', val: isConcave ? '凹函数' : '非凹 (变凸)', sub: '基数性质对变换敏感', color: isConcave ? p.c1 : p.err }
+              ],
+              [
+                { color: p.c1, text: s.transform ? '变换后曲线 x^1.5' : '原始曲线 x^0.5 与下图集' },
+                { color: p.c4, text: '两端点连线（割线弦）', dash: true }
+              ],
+              isConcave ? '下图集 hypo(f) 是饱满的实心凸集，任意两点连线均在集合内部' : '严格单调变换 h(u)=u³ 改变了曲率符号，证明基数凹性在序数效用中不可靠',
+              isConcave ? '凹函数：f\'\'(x) ≤ 0' : '警告：凹性已失效！'
+            );
+          } else {
+            // Ordinal upper contour set S(y) = { x1*x2 >= 16 }
+            const maxX = 12, maxY = 12;
+            const toX = v => padL + (v / maxX) * pw;
+            const toY = v => padT + ph - (v / maxY) * ph;
+
+            ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+            // Shade Upper Contour Set S(y)
+            ctx.save();
+            ctx.fillStyle = 'rgba(27,138,75,0.14)';
+            ctx.beginPath();
+            ctx.moveTo(toX(16/12), toY(12));
+            for (let i = 0; i <= 100; i++) {
+              const xv = (16/12) + ((12 - 16/12) * i) / 100;
+              ctx.lineTo(toX(xv), toY(16 / xv));
+            }
+            ctx.lineTo(toX(12), toY(12));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Indifference curve x1*x2 = 16
+            ctx.strokeStyle = p.c1; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i <= 100; i++) {
+              const xv = (16/12) + ((12 - 16/12) * i) / 100;
+              i === 0 ? ctx.moveTo(toX(xv), toY(16/xv)) : ctx.lineTo(toX(xv), toY(16/xv));
+            }
+            ctx.stroke();
+
+            const p1 = { x: 2, y: 8 }, p2 = { x: 8, y: 2 };
+            const pt = { x: s.t * p1.x + (1 - s.t) * p2.x, y: s.t * p1.y + (1 - s.t) * p2.y };
+            const rawU = x => Math.sqrt(x.x * x.y);
+            const uFn = x => s.transform ? Math.pow(rawU(x), 3) : rawU(x);
+
+            ctx.strokeStyle = p.c4; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(toX(p1.x), toY(p1.y)); ctx.lineTo(toX(p2.x), toY(p2.y)); ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawPoint(toX(p1.x), toY(p1.y), p.c1, 'x¹ (2,8)', -10, -8);
+            drawPoint(toX(p2.x), toY(p2.y), p.c1, 'x² (8,2)', 8, -8);
+            drawPoint(toX(pt.x), toY(pt.y), p.c3, `折中消费束 xᵗ`, 8, -10);
+
+            setHero(
+              '第一章 · 数理基础',
+              '序数拟凹性：上等值集 S(y) 与偏好多样化',
+              s.transform ? '变换后 u(x) = (x₁x₂)^1.5 ⇒ 等值集几何形状完全不变!' : '原始效用 u(x) = (x₁x₂)^0.5 ⇒ u(tx¹+(1-t)x²) ≥ min{u(x¹), u(x²)}',
+              [
+                { label: '折中消费束效用 u(xᵗ)', val: uFn(pt).toFixed(2), sub: `(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`, color: p.c3 },
+                { label: '端点效用门槛 y', val: uFn(p1).toFixed(2), sub: 'min{u(x¹), u(x²)}', color: p.c1 },
+                { label: '上等值集 S(y) 形状', val: '严格凸集', sub: '无差异曲线凸向原点', color: p.c3 },
+                { label: '单调变换稳健性', val: '100% 保持', sub: s.transform ? '已施加 h(u)=u³' : '原始表示', color: p.c3 }
+              ],
+              [
+                { color: p.c1, text: '无差异曲线 L(y) 与凸上等值集 S(y)' },
+                { color: p.c4, text: '多样化折中连线 tx¹+(1-t)x²', dash: true }
+              ],
+              '无论是否施加 h(u)=u³ 单调变换，水平切片 S(y) 始终是凸集，折中方案严格落入更优区域',
+              '序数内核稳健：拟凹性在单调变换下恒不变'
+            );
+          }
+        }
+      },
+
+      // 1.3 Homotheticity
+      v13: {
+        buildControls() {
+          const s = appState.v13;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.pref==='homothetic'?'active':''}" onclick="updateState('v13','pref','homothetic',true)">位似偏好：u = x₁^0.4 x₂^0.6</button>
+              <button class="seg-btn ${s.pref==='quasilinear'?'active':''}" onclick="updateState('v13','pref','quasilinear',true)">非位似偏好：拟线性 u = 20 ln x₁ + x₂</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>消费者收入水平 m</span><span class="val-pill" id="v13_mv">${s.m.toFixed(0)}</span></div>
+              <input type="range" min="30" max="120" step="2" value="${s.m}" oninput="updateState('v13','m',parseFloat(this.value))">
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>相对价格 p₁ (设 p₂ = 1)</span><span class="val-pill" id="v13_pv">${s.pRatio.toFixed(2)}</span></div>
+              <input type="range" min="0.50" max="2.00" step="0.05" value="${s.pRatio}" oninput="updateState('v13','pRatio',parseFloat(this.value))">
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v13;
+          const padL = 60, padR = 40, padT = 30, padB = 45;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const maxX = 110, maxY = 130;
+          const toX = v => padL + (v / maxX) * pw;
+          const toY = v => padT + ph - (v / maxY) * ph;
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+          // Optimal bundle
+          let x1, x2, mrs;
+          if (s.pref === 'homothetic') {
+            x1 = (0.4 * s.m) / s.pRatio;
+            x2 = 0.6 * s.m;
+            mrs = (0.4 / 0.6) * (x2 / x1);
+          } else {
+            x1 = Math.min(20 / s.pRatio, s.m / s.pRatio);
+            x2 = Math.max(0, s.m - s.pRatio * x1);
+            mrs = 20 / x1;
+          }
+
+          // Income expansion path
+          ctx.save();
+          ctx.strokeStyle = p.c6; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          if (s.pref === 'homothetic') {
+            ctx.moveTo(toX(0), toY(0));
+            ctx.lineTo(toX(maxX), toY(maxX * (0.6 / 0.4) * s.pRatio));
+          } else {
+            const xConst = 20 / s.pRatio;
+            ctx.moveTo(toX(xConst), toY(0));
+            ctx.lineTo(toX(xConst), toY(maxY));
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Multiple budget & indifference curves for reference
+          [40, 80, 120].forEach(mRef => {
+            ctx.save();
+            ctx.strokeStyle = p.grid; ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(toX(0), toY(mRef));
+            ctx.lineTo(toX(mRef / s.pRatio), toY(0));
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          // Active budget line
+          ctx.strokeStyle = p.c1; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(toX(0), toY(s.m));
+          ctx.lineTo(toX(s.m / s.pRatio), toY(0));
+          ctx.stroke();
+
+          // Active indifference curve
+          ctx.strokeStyle = p.c3; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          if (s.pref === 'homothetic') {
+            const uVal = Math.pow(x1, 0.4) * Math.pow(x2, 0.6);
+            let started = false;
+            for (let i = 1; i <= 120; i++) {
+              const xv = (maxX * i) / 120;
+              const yv = Math.pow(uVal / Math.pow(xv, 0.4), 1 / 0.6);
+              if (yv <= maxY) {
+                !started ? (ctx.moveTo(toX(xv), toY(yv)), started = true) : ctx.lineTo(toX(xv), toY(yv));
+              }
+            }
+          } else {
+            const uVal = 20 * Math.log(x1) + x2;
+            let started = false;
+            for (let i = 1; i <= 120; i++) {
+              const xv = (maxX * i) / 120;
+              const yv = uVal - 20 * Math.log(xv);
+              if (yv >= 0 && yv <= maxY) {
+                !started ? (ctx.moveTo(toX(xv), toY(yv)), started = true) : ctx.lineTo(toX(xv), toY(yv));
+              }
+            }
+          }
+          ctx.stroke();
+
+          drawPoint(toX(x1), toY(x2), p.c6, `x*(${x1.toFixed(1)}, ${x2.toFixed(1)})`, 8, -10);
+
+          const share1 = (s.pRatio * x1) / s.m;
+          setHero(
+            '第一章 · 数理基础',
+            '位似偏好射线缩放器与收入扩张线',
+            s.pref==='homothetic' ? '位似性: x̄(p, m) = m · x̄(p, 1) ⇒ 收入扩张线为过原点射线' : '拟线性: u = 20 ln x₁ + x₂ ⇒ 收入超过门槛后全部分配给 x₂',
+            [
+              { label: '最优消费束 x*', val: `(${x1.toFixed(1)}, ${x2.toFixed(1)})`, sub: `收入 m = ${s.m}`, color: p.c6 },
+              { label: '切点边际替代率 MRS', val: mrs.toFixed(2), sub: `价格比 p₁/p₂ = ${s.pRatio.toFixed(2)}`, color: p.c3 },
+              { label: '商品 1 预算份额', val: (share1 * 100).toFixed(1) + '%', sub: s.pref==='homothetic' ? '恒为 40.0% (收入弹性=1)' : '随收入上升而下降', color: p.c1 },
+              { label: '扩张线几何形态', val: s.pref==='homothetic' ? '过原点直线' : '垂直线', sub: s.pref==='homothetic' ? '满足位似缩放' : '非位似偏好', color: p.c4 }
+            ],
+            [
+              { color: p.c1, text: '当前预算线 p₁x₁ + x₂ = m' },
+              { color: p.c3, text: '最优无差异曲线' },
+              { color: p.c6, text: '收入扩张线 (Income Expansion Path)', dash: true }
+            ],
+            s.pref==='homothetic' ? '沿同一条原点射线，所有无差异曲线的切线斜率 MRS 完全平行' : '拟线性效用下，无差异曲线由垂直平移得到，收入增加不改变 x₁ 需求',
+            s.pref==='homothetic' ? '需求对收入严格线性：x̄(p,m) = m·x̄(p,1)' : '非位似反例：预算份额随收入变化'
+          );
+        }
+      },
+
+      // 2.1 Slutsky Decomposition
+      v21: {
+        buildControls() {
+          const s = appState.v21;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.type==='normal'?'active':''}" onclick="updateState('v21','type','normal',true)">正常品 (Note 7 算例: u=√x₁x₂)</button>
+              <button class="seg-btn ${s.type==='inferior'?'active':''}" onclick="updateState('v21','type','inferior',true)">劣等品 (收入效应反向削弱)</button>
+              <button class="seg-btn ${s.type==='giffen'?'active':''}" onclick="updateState('v21','type','giffen',true)">吉芬商品 (反向收入效应压倒替代)</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>变动后商品 1 价格 p₁¹ (初始 p₁⁰ = 2.00, m = 12)</span><span class="val-pill" id="v21_pv">${s.p1New.toFixed(2)}</span></div>
+              <input type="range" min="0.60" max="2.80" step="0.05" value="${s.p1New}" oninput="updateState('v21','p1New',parseFloat(this.value))">
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v21;
+          const padL = 60, padR = 40, padT = 30, padB = 55;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const maxX = 14, maxY = 14;
+          const toX = v => padL + (v / maxX) * pw;
+          const toY = v => padT + ph - (v / maxY) * ph;
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+          // Base m = 12, p0 = (2, 1), p1 = (p1New, 1)
+          const m = 12, p0 = 2.0, p1 = s.p1New;
+          let A, B, C, mComp;
+
+          if (s.type === 'normal') {
+            // Note 7 exact: u = sqrt(x1*x2) => A=(3,6), u0 = sqrt(18)
+            A = { x: 3, y: 6 };
+            const u0 = Math.sqrt(18);
+            B = { x: u0 / Math.sqrt(p1), y: u0 * Math.sqrt(p1) };
+            mComp = p1 * B.x + B.y;
+            C = { x: 6 / p1, y: 6 };
+          } else if (s.type === 'inferior') {
+            // Quasilinear-like or Stone-Geary with negative income slope on x1
+            A = { x: 3, y: 6 };
+            const u0 = Math.sqrt(18);
+            B = { x: u0 / Math.sqrt(p1), y: u0 * Math.sqrt(p1) };
+            mComp = p1 * B.x + B.y;
+            // Income change dm = m - mComp; inferior good has dx1/dm = -0.25
+            const x1C = Math.max(0.5, B.x - 0.25 * (m - mComp));
+            C = { x: x1C, y: Math.max(0.2, m - p1 * x1C) };
+          } else {
+            // Giffen: strong negative income effect dx1/dm = -0.85
+            A = { x: 3, y: 6 };
+            const u0 = Math.sqrt(18);
+            B = { x: u0 / Math.sqrt(p1), y: u0 * Math.sqrt(p1) };
+            mComp = p1 * B.x + B.y;
+            const x1C = Math.max(0.4, B.x - 0.85 * (m - mComp));
+            C = { x: x1C, y: Math.max(0.2, m - p1 * x1C) };
+          }
+
+          // Draw budget lines
+          const drawBL = (price, inc, col, dash) => {
+            ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2;
+            if (dash) ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(toX(0), toY(inc)); ctx.lineTo(toX(inc / price), toY(0)); ctx.stroke();
+            ctx.restore();
+          };
+          drawBL(p0, m, p.c1, false);
+          drawBL(p1, m, p.c4, false);
+          if (Math.abs(p1 - p0) > 0.02) drawBL(p1, mComp, p.c3, true);
+
+          // Indifference curve u0 through A & B
+          ctx.strokeStyle = p.c1; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 1; i <= 120; i++) {
+            const xv = (maxX * i) / 120;
+            const yv = 18 / xv;
+            if (yv <= maxY) i === 1 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+          }
+          ctx.stroke();
+
+          // Drop lines & effect arrows along X axis
+          [A, B, C].forEach((pt, idx) => {
+            const cols = [p.c1, p.c3, p.c4];
+            ctx.save(); ctx.strokeStyle = cols[idx]; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(toX(pt.x), toY(pt.y)); ctx.lineTo(toX(pt.x), toY(0)); ctx.stroke();
+            ctx.restore();
+          });
+
+          if (Math.abs(p1 - p0) > 0.02) {
+            // Both effect arrows sit on one baseline so A→B and B→C link end-to-end
+            drawArrow(toX(A.x), toY(0) + 18, toX(B.x), toY(0) + 18, p.c3, false, 2.5);
+            drawArrow(toX(B.x), toY(0) + 18, toX(C.x), toY(0) + 18, p.c6, false, 2.5);
+          }
+
+          drawPoint(toX(A.x), toY(A.y), p.c1, `A(${A.x.toFixed(1)},${A.y.toFixed(1)})`, -8, -8);
+          if (Math.abs(p1 - p0) > 0.02) {
+            drawPoint(toX(B.x), toY(B.y), p.c3, `B(${B.x.toFixed(1)},${B.y.toFixed(1)})`, 8, -10);
+            drawPoint(toX(C.x), toY(C.y), p.c4, `C(${C.x.toFixed(1)},${C.y.toFixed(1)})`, 8, 8);
+          }
+
+          const subEff = B.x - A.x;
+          const incEff = C.x - B.x;
+          const totEff = C.x - A.x;
+
+          setHero(
+            '第二章 · 消费者理论',
+            'Slutsky 价格效应分解：替代效应 (A→B) 与收入效应 (B→C)',
+            '∂x̄₁/∂p₁ = ∂h₁/∂p₁ (替代效应 ≤ 0) − x̄₁ · (∂x̄₁/∂m) (收入效应)',
+            [
+              { label: '总价格效应 (A→C)', val: (totEff>=0?'+':'') + totEff.toFixed(2), sub: `x₁: ${A.x.toFixed(2)} → ${C.x.toFixed(2)}`, color: p.c4 },
+              { label: '替代效应 (A→B)', val: (subEff>=0?'+':'') + subEff.toFixed(2), sub: `补偿预算 m' = ${mComp.toFixed(2)}`, color: p.c3 },
+              { label: '收入效应 (B→C)', val: (incEff>=0?'+':'') + incEff.toFixed(2), sub: s.type==='normal'?'正常品同向放大':(s.type==='inferior'?'劣等品反向削弱':'吉芬品反向压倒'), color: p.c6 },
+              { label: '需求法则检验', val: (p1-p0)*totEff <= 0 ? '满足 (向下倾斜)' : '违反 (Giffen!)', sub: '(p₁¹ - p₁⁰)·Δx₁ ≤ 0', color: (p1-p0)*totEff <= 0 ? p.c3 : p.err }
+            ],
+            [
+              { color: p.c1, text: '初始预算线与 A 点' },
+              { color: p.c3, text: 'Hicks 补偿线与替代效应 A→B', dash: true },
+              { color: p.c6, text: '收入效应箭头 B→C' }
+            ],
+            `Note 7 标准基准：当 p₁ 从 2 降至 1 时，A=(3,6) → B=(4.5,4.5) 替代效应 +1.5，B → C=(6,6) 收入效应 +1.5`,
+            s.type==='giffen' ? '吉芬品特征：降价反而买得更少（或涨价买得更多）' : '替代效应永远与价格变化方向相反'
+          );
+        }
+      },
+
+      // 2.2 Indirect Utility Quasiconvexity
+      v22: {
+        buildControls() {
+          const s = appState.v22;
+          return `
+            <div class="slider-block">
+              <div class="slider-head"><span>价格凸组合权重 t ∈ [0, 1]（pᵗ = t·p + (1-t)·p'）</span><span class="val-pill" id="v22_tv">${s.t.toFixed(2)}</span></div>
+              <input type="range" min="0" max="1" step="0.02" value="${s.t}" oninput="updateState('v22','t',parseFloat(this.value))">
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v22;
+          // Split canvas into Left (Goods space) and Right (Price space)
+          const midX = w * 0.5;
+          const pad = 42;
+          const boxW = midX - pad * 1.5;
+          const boxH = h - pad * 2;
+
+          // Left: Budget sets B(p,m), B(p',m), B(pt,m) with m=10, p=(2,0.5), p'=(0.5,2)
+          const m = 10;
+          const pA = { p1: 2.0, p2: 0.5 }, pB = { p1: 0.5, p2: 2.0 };
+          const pt = { p1: s.t * pA.p1 + (1 - s.t) * pB.p1, p2: s.t * pA.p2 + (1 - s.t) * pB.p2 };
+
+          const toLX = v => pad + (v / 22) * boxW;
+          const toLY = v => pad + boxH - (v / 22) * boxH;
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(pad, pad); ctx.lineTo(pad, pad + boxH); ctx.lineTo(pad + boxW, pad + boxH); ctx.stroke();
+
+          // Shade Union B(p,m) U B(p',m)
+          ctx.save();
+          ctx.fillStyle = 'rgba(37,117,252,0.09)';
+          ctx.beginPath();
+          ctx.moveTo(toLX(0), toLY(0));
+          ctx.lineTo(toLX(0), toLY(m / pA.p2));
+          ctx.lineTo(toLX(4), toLY(4)); // intersection of 2x1+0.5x2=10 and 0.5x1+2x2=10 is (4,4)
+          ctx.lineTo(toLX(m / pB.p1), toLY(0));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          const drawLBudget = (pr, col, dash, lw = 2) => {
+            ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw;
+            if (dash) ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(toLX(0), toLY(m / pr.p2)); ctx.lineTo(toLX(m / pr.p1), toLY(0)); ctx.stroke();
+            ctx.restore();
+          };
+          drawLBudget(pA, p.c1, false);
+          drawLBudget(pB, p.c4, false);
+          drawLBudget(pt, p.c3, true, 2.5);
+
+          ctx.fillStyle = p.text; ctx.font = '600 12px sans-serif';
+          ctx.fillText('商品空间：B(pᵗ,m) ⊂ B(p,m) ∪ B(p′,m)', pad, pad - 12);
+
+          // Right: Indirect utility v(t) = 0.5 * m / sqrt(p1(t)*p2(t)) for u = sqrt(x1*x2)
+          const rLeft = midX + pad * 0.7;
+          const toRX = tv => rLeft + tv * boxW;
+          const toRY = uv => pad + boxH - ((uv - 4) / 7) * boxH;
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(rLeft, pad); ctx.lineTo(rLeft, pad + boxH); ctx.lineTo(rLeft + boxW, pad + boxH); ctx.stroke();
+
+          const vOfT = tv => {
+            const p1_ = tv * pA.p1 + (1 - tv) * pB.p1;
+            const p2_ = tv * pA.p2 + (1 - tv) * pB.p2;
+            return (0.5 * m) / Math.sqrt(p1_ * p2_);
+          };
+
+          ctx.strokeStyle = p.c3; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const tv = i / 80;
+            i === 0 ? ctx.moveTo(toRX(tv), toRY(vOfT(tv))) : ctx.lineTo(toRX(tv), toRY(vOfT(tv)));
+          }
+          ctx.stroke();
+
+          const vMaxEnd = Math.max(vOfT(0), vOfT(1));
+          ctx.strokeStyle = p.err; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(toRX(0), toRY(vMaxEnd)); ctx.lineTo(toRX(1), toRY(vMaxEnd)); ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawPoint(toRX(0), toRY(vOfT(0)), p.c1, 'v(p)', 6, -8);
+          drawPoint(toRX(1), toRY(vOfT(1)), p.c4, "v(p')", -6, -8);
+          drawPoint(toRX(s.t), toRY(vOfT(s.t)), p.c3, `v(pᵗ)=${vOfT(s.t).toFixed(2)}`, 0, 12);
+
+          ctx.fillStyle = p.text; ctx.font = '600 12px sans-serif';
+          ctx.fillText('价格空间：v(pᵗ, m) 呈 U 形拟凸', rLeft, pad - 12);
+
+          setHero(
+            '第二章 · 消费者理论',
+            '间接效用函数 v(p,m) 关于价格 p 的拟凸性双视图',
+            '核心引理: B(tp+(1-t)p′, m) ⊂ B(p,m) ∪ B(p′,m) ⇒ v(tp+(1-t)p′, m) ≤ max{v(p,m), v(p′,m)}',
+            [
+              { label: '混合价格 pᵗ', val: `(${pt.p1.toFixed(2)}, ${pt.p2.toFixed(2)})`, sub: `权重 t = ${s.t.toFixed(2)}`, color: p.c3 },
+              { label: '混合价格效用 v(pᵗ,m)', val: vOfT(s.t).toFixed(2), sub: '平均价格反而更糟', color: p.c3 },
+              { label: '极端价格最大效用', val: vMaxEnd.toFixed(2), sub: 'max{v(p,m), v(p′,m)}', color: p.c1 },
+              { label: '价格波动偏好结论', val: '偏好价格波动', sub: '极端低价带来替代红利', color: p.c4 }
+            ],
+            [
+              { color: p.c1, text: '极端价格预算线 B(p,m) & B(p′,m)' },
+              { color: p.c3, text: '混合价格线 B(pᵗ,m) 与 v(pᵗ,m) 曲线', dash: true }
+            ],
+            '左图虚线 B(pᵗ,m) 完全被包在两预算集并集阴影内，因此消费者在混合价格下能买到的任何商品束在极端价格下至少能买到其一',
+            '经济学直觉：消费者喜欢价格波动而非平均价格'
+          );
+        }
+      },
+
+      // 2.3 CV & EV
+      v23: {
+        buildControls() {
+          const s = appState.v23;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.preset==='note7'?'active':''}" onclick="updateState('v23','preset','note7',true)">讲义算例参数 (m=12, p₁⁰=2)</button>
+              <button class="seg-btn ${s.preset==='base100'?'active':''}" onclick="updateState('v23','preset','base100',true)">百分制参数 (m=100, p₁⁰=1)</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>变动后商品 1 价格 p₁¹ (设计价物 p₂ = 1)</span><span class="val-pill" id="v23_pv">${s.p1New.toFixed(2)}</span></div>
+              <input type="range" min="0.50" max="3.50" step="0.05" value="${s.p1New}" oninput="updateState('v23','p1New',parseFloat(this.value))">
+            </div>
+            <div class="toggles-row">
+              <div class="check-group">
+                <label class="check-label"><input type="checkbox" ${s.showCV?'checked':''} onchange="updateState('v23','showCV',this.checked,true)"><span>显示 CV 补偿线与纵轴括号</span></label>
+                <label class="check-label"><input type="checkbox" ${s.showEV?'checked':''} onchange="updateState('v23','showEV',this.checked,true)"><span>显示 EV 等价线与纵轴括号</span></label>
+              </div>
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v23;
+          const m = s.preset === 'note7' ? 12 : 100;
+          const p10 = s.preset === 'note7' ? 2.0 : 1.0;
+          const p11 = s.p1New;
+
+          const padL = 95, padR = 35, padT = 28, padB = 42;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const maxX = s.preset === 'note7' ? 14 : 150;
+          const maxY = s.preset === 'note7' ? 18 : 185;
+          const toX = v => padL + (v / maxX) * pw;
+          const toY = v => padT + ph - (v / maxY) * ph;
+
+          const E0 = { x: (0.5 * m) / p10, y: 0.5 * m };
+          const u0 = Math.sqrt(E0.x * E0.y);
+          const E1 = { x: (0.5 * m) / p11, y: 0.5 * m };
+          const u1 = Math.sqrt(E1.x * E1.y);
+
+          const e_p1_u0 = 2 * u0 * Math.sqrt(p11);
+          const CV = e_p1_u0 - m;
+          const H_CV = { x: u0 / Math.sqrt(p11), y: u0 * Math.sqrt(p11) };
+
+          const e_p0_u1 = 2 * u1 * Math.sqrt(p10);
+          const EV = m - e_p0_u1;
+          const H_EV = { x: u1 / Math.sqrt(p10), y: u1 * Math.sqrt(p10) };
+
+          // Exact Marshallian Consumer Surplus change: int_{p10}^{p11} (0.5*m/p) dp = 0.5*m*ln(p11/p10)
+          const dCS = 0.5 * m * Math.log(p11 / p10);
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+          const drawIC = (uVal, col) => {
+            ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            let started = false;
+            for (let i = 1; i <= 120; i++) {
+              const xv = (maxX * i) / 120;
+              const yv = (uVal * uVal) / xv;
+              if (yv <= maxY) !started ? (ctx.moveTo(toX(xv), toY(yv)), started = true) : ctx.lineTo(toX(xv), toY(yv));
+            }
+            ctx.stroke(); ctx.restore();
+          };
+          drawIC(u0, p.c1);
+          if (Math.abs(u1 - u0) > 0.1) drawIC(u1, p.c4);
+
+          const drawBL = (price, inc, col, dash) => {
+            ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2;
+            if (dash) ctx.setLineDash([5, 4]);
+            ctx.beginPath(); ctx.moveTo(toX(0), toY(inc)); ctx.lineTo(toX(inc / price), toY(0)); ctx.stroke();
+            ctx.restore();
+          };
+          drawBL(p10, m, p.c1, false);
+          drawBL(p11, m, p.c4, false);
+          if (s.showCV && Math.abs(p11 - p10) > 0.02) drawBL(p11, e_p1_u0, p.c3, true);
+          if (s.showEV && Math.abs(p11 - p10) > 0.02) drawBL(p10, e_p0_u1, p.c6, true);
+
+          // Brackets on Y-axis: CV and EV share one column so the two money
+          // measures stack on the same vertical scale (both anchored at y = m)
+          const bracketX = padL - 16;
+          const drawYBracket = (yA, yB, xPos, col, txt) => {
+            if (Math.abs(yB - yA) < 3) return;
+            ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(padL, yA); ctx.lineTo(xPos, yA); ctx.lineTo(xPos, yB); ctx.lineTo(padL, yB); ctx.stroke();
+            ctx.font = '600 11px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+            ctx.fillText(txt, xPos - 5, (yA + yB) / 2);
+            ctx.restore();
+          };
+
+          if (s.showCV && Math.abs(CV) > 0.05) drawYBracket(toY(e_p1_u0), toY(m), bracketX, p.c3, `CV=${CV.toFixed(1)}`);
+          if (s.showEV && Math.abs(EV) > 0.05) drawYBracket(toY(m), toY(e_p0_u1), bracketX, p.c6, `EV=${EV.toFixed(1)}`);
+
+          drawPoint(toX(E0.x), toY(E0.y), p.c1, 'E₀', -8, -8);
+          drawPoint(toX(E1.x), toY(E1.y), p.c4, 'E₁', 8, 8);
+          if (s.showCV && Math.abs(p11 - p10) > 0.02) drawPoint(toX(H_CV.x), toY(H_CV.y), p.c3, 'H_CV', -8, -10);
+          if (s.showEV && Math.abs(p11 - p10) > 0.02) drawPoint(toX(H_EV.x), toY(H_EV.y), p.c6, 'H_EV', 8, 10);
+
+          setHero(
+            '第二章 · 消费者理论',
+            '补偿变化 (CV) 与等价变化 (EV) 计价物几何测度',
+            'CV = e(p¹, u⁰) − m (事后补偿回到 u⁰)  |  EV = m − e(p⁰, u¹) (事前扣减等效 u¹)',
+            [
+              { label: '补偿变化 CV', val: (CV>=0?'+':'') + CV.toFixed(2), sub: `e(p¹,u⁰) = ${e_p1_u0.toFixed(2)}`, color: p.c3 },
+              { label: '马歇尔剩余变化 ΔCS', val: (dCS>=0?'+':'') + dCS.toFixed(2), sub: '∫ x̄₁(p,m) dp₁', color: p.c1 },
+              { label: '等价变化 EV', val: (EV>=0?'+':'') + EV.toFixed(2), sub: `e(p⁰,u¹) = ${e_p0_u1.toFixed(2)}`, color: p.c6 },
+              { label: '福利测度大小排序', val: p11 > p10 ? 'CV > ΔCS > EV' : (p11 < p10 ? '|EV| > |ΔCS| > |CV|' : '三者均为 0'), sub: '正常品严格不等式', color: p.c4 }
+            ],
+            [
+              { color: p.c1, text: '初始预算线与 u⁰' },
+              { color: p.c4, text: '新预算线与 u¹' },
+              { color: p.c3, text: 'CV 补偿预算线 (切 u⁰)', dash: true },
+              { color: p.c6, text: 'EV 等价预算线 (切 u¹)', dash: true }
+            ],
+            '纵轴商品 2 作为计价物 (p₂=1)，预算线纵轴截距的垂直位移直接等于货币金额',
+            '当价格上升时，事后补偿所需金额 CV 恒大于事前愿意支付金额 EV'
+          );
+        }
+      },
+
+      // 3.1 SAC & LAC Envelope
+      v31: {
+        buildControls() {
+          const s = appState.v31;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.tech==='drs'?'active':''}" onclick="updateState('v31','tech','drs',true)">一般技术：U 形 LAC 下包络线</button>
+              <button class="seg-btn ${s.tech==='crs'?'active':''}" onclick="updateState('v31','tech','crs',true)">规模报酬不变 (CRS)：水平 LAC</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>目标产量 q</span><span class="val-pill" id="v31_qv">${s.q.toFixed(1)}</span></div>
+              <input type="range" min="1.5" max="10.5" step="0.1" value="${s.q}" oninput="updateState('v31','q',parseFloat(this.value))">
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v31;
+          const padL = 60, padR = 40, padT = 30, padB = 45;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const maxX = 12, maxY = 14;
+          const toX = v => padL + (v / maxX) * pw;
+          const toY = v => padT + ph - (v / maxY) * ph;
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+          // Model:
+          // If DRS: LAC(q) = 0.25*(q - 6)^2 + 4. For fixed K, SAC(q; K) = LAC(K) + 0.6*(q - K)^2 / K
+          // Notice SAC(K; K) = LAC(K), and dSAC/dq|_{q=K} = 0 = dLAC/dq|_{q=K} wait: to show tangent on downward slope,
+          // let STC(q; K) = K + q^2 / K (CRS) or STC(q; K) = K^1.4 + q^2 / K (DRS)!
+          // Let's use exact analytical STC(q; K) = alpha * K^beta + q^2 / K!
+          // For beta = 1 (CRS): min_K (K + q^2/K) => K*(q) = q, LTC(q) = 2q, LAC(q) = 2!
+          // SAC(q; K) = K/q + q/K, which has minimum at q = K!
+          // For beta = 1.4 (DRS): min_K (1.4 K^1.4 + q^2/K) => 1.96 K^0.4 = q^2/K^2 => K*(q) = (q^2 / 1.96)^(1/2.4)!
+          const beta = s.tech === 'crs' ? 1.0 : 1.35;
+          const sacFn = (qVal, K) => (Math.pow(K, beta) + (qVal * qVal) / K) / qVal;
+          const kStarFn = qVal => Math.pow((qVal * qVal) / beta, 1 / (beta + 1));
+          const lacFn = qVal => sacFn(qVal, kStarFn(qVal));
+
+          // Draw reference SAC curves
+          [2.0, 4.5, 7.5].forEach(kRef => {
+            ctx.save(); ctx.strokeStyle = p.grid; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            let started = false;
+            for (let i = 5; i <= 120; i++) {
+              const qv = (maxX * i) / 120;
+              const yv = sacFn(qv, kRef);
+              if (yv <= maxY) !started ? (ctx.moveTo(toX(qv), toY(yv)), started = true) : ctx.lineTo(toX(qv), toY(yv));
+            }
+            ctx.stroke(); ctx.restore();
+          });
+
+          // Draw active optimal SAC(q; K*(q))
+          const kOpt = kStarFn(s.q);
+          ctx.strokeStyle = p.c4; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          let stActive = false;
+          for (let i = 5; i <= 120; i++) {
+            const qv = (maxX * i) / 120;
+            const yv = sacFn(qv, kOpt);
+            if (yv <= maxY) !stActive ? (ctx.moveTo(toX(qv), toY(yv)), stActive = true) : ctx.lineTo(toX(qv), toY(yv));
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+
+          // Draw LAC envelope
+          ctx.strokeStyle = p.c1; ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          let stLac = false;
+          for (let i = 5; i <= 120; i++) {
+            const qv = (maxX * i) / 120;
+            const yv = lacFn(qv);
+            if (yv <= maxY) !stLac ? (ctx.moveTo(toX(qv), toY(yv)), stLac = true) : ctx.lineTo(toX(qv), toY(yv));
+          }
+          ctx.stroke();
+
+          // Minimum of active SAC: d/dq (K^beta / q + q / K) = -K^beta / q^2 + 1/K = 0 => q_min = K^((beta+1)/2)
+          const qMinSac = Math.pow(kOpt, (beta + 1) / 2);
+          const sacMinVal = sacFn(qMinSac, kOpt);
+          const lacVal = lacFn(s.q);
+
+          drawPoint(toX(s.q), toY(lacVal), p.c3, `相切最优 (${s.q.toFixed(1)}, ${lacVal.toFixed(2)})`, -10, -10);
+          if (qMinSac <= maxX) {
+            drawPoint(toX(qMinSac), toY(sacMinVal), p.err, `SAC最低点 q=${qMinSac.toFixed(1)}`, 8, 10);
+          }
+
+          setHero(
+            '第三章 · 生产者理论',
+            '短期与长期平均成本下包络线：LAC(q) = min_K SAC(q; K)',
+            '包络性质: LTC(q) = min_K STC(q; K) ⇒ LAC(q) 与对应 SAC 相切，一般不切于 SAC 最低点',
+            [
+              { label: '目标产量 q', val: s.q.toFixed(1), sub: `最优资本规模 K* = ${kOpt.toFixed(2)}`, color: p.c1 },
+              { label: '长期平均成本 LAC(q)', val: lacVal.toFixed(2), sub: '下包络线切点高度', color: p.c3 },
+              { label: '当前 SAC 最低点产量', val: qMinSac.toFixed(2), sub: `最低值 = ${sacMinVal.toFixed(2)}`, color: p.err },
+              { label: '规模报酬与切点位置', val: s.tech==='crs' ? '切于最低点' : '切于下降段!', sub: s.tech==='crs' ? 'CRS 下 LAC 水平' : 'DRS 下 LAC 递增', color: p.c4 }
+            ],
+            [
+              { color: p.c1, text: '长期平均成本下包络线 LAC(q)' },
+              { color: p.c4, text: '最优固定资本对应的短期曲线 SAC(q; K*)', dash: true }
+            ],
+            s.tech==='crs' ? 'CRS 下 c(w,q) = q·c(w,1)，LAC 退化为水平直线，恰好切于每条 SAC 的最低点' : '在 DRS 递增阶段，LAC 切于 SAC 的上升段；在规模经济阶段则切于 SAC 下降段（开工率未满）',
+            '包络线定理：长期成本永远不超过任何固定资本下的短期成本'
+          );
+        }
+      },
+
+      // 3.2 Two-Stage PMP & Returns to Scale
+      v32: {
+        buildControls() {
+          const s = appState.v32;
+          return `
+            <div class="slider-block">
+              <div class="slider-head"><span>生产函数齐次次数 r (r&lt;1 DRS, r=1 CRS, r&gt;1 IRS)</span><span class="val-pill" id="v32_rv">${s.r.toFixed(2)}</span></div>
+              <input type="range" min="0.55" max="1.35" step="0.05" value="${s.r}" oninput="updateState('v32','r',parseFloat(this.value))">
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>产出市场价格 p</span><span class="val-pill" id="v32_pv">${s.p.toFixed(2)}</span></div>
+              <input type="range" min="1.50" max="6.50" step="0.10" value="${s.p}" oninput="updateState('v32','p',parseFloat(this.value))">
+            </div>
+            <div class="toggles-row">
+              <label class="check-label">
+                <input type="checkbox" ${s.tax?'checked':''} onchange="updateState('v32','tax',this.checked,true)">
+                <span>征收产品从量税 t = 1.00（企业面临净价格 p - t）</span>
+              </label>
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v32;
+          const padL = 60, padR = 40, padT = 30, padB = 45;
+          const pw = w - padL - padR, ph = h - padT - padB;
+          const maxX = 10, maxY = 45;
+          const toX = v => padL + (v / maxX) * pw;
+          const toY = v => padT + ph - (v / maxY) * ph;
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+          // c(q) = 3.5 * q^(1/r)
+          const cFn = qv => 3.5 * Math.pow(qv, 1 / s.r);
+          const pNet = s.tax ? Math.max(0.1, s.p - 1.0) : s.p;
+
+          // Total Revenue line R(q) = pNet * q
+          ctx.strokeStyle = p.c1; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(maxX), toY(pNet * maxX)); ctx.stroke();
+
+          // Total Cost curve c(w, q)
+          ctx.strokeStyle = p.c4; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 100; i++) {
+            const qv = (maxX * i) / 100;
+            const yv = cFn(qv);
+            if (yv <= maxY) !started ? (ctx.moveTo(toX(qv), toY(yv)), started = true) : ctx.lineTo(toX(qv), toY(yv));
+          }
+          ctx.stroke();
+
+          let qOptStr = '', piStr = '', regime = '';
+          if (s.r < 0.99) {
+            // DRS: pNet = (3.5 / r) * q^(1/r - 1) => q* = (pNet * r / 3.5)^(r / (1 - r))
+            const qStar = Math.pow((pNet * s.r) / 3.5, s.r / (1 - s.r));
+            const piStar = pNet * qStar - cFn(qStar);
+            qOptStr = qStar.toFixed(2);
+            piStr = piStar.toFixed(2);
+            regime = 'DRS (严格凸成本, 内点解唯一)';
+            if (qStar <= maxX && cFn(qStar) <= maxY) {
+              drawArrow(toX(qStar), toY(cFn(qStar)), toX(qStar), toY(pNet * qStar), p.c3, false, 2.5);
+              drawPoint(toX(qStar), toY(pNet * qStar), p.c3, `q*=${qStar.toFixed(2)}`, 8, -10);
+            }
+          } else if (Math.abs(s.r - 1.0) <= 0.01) {
+            // CRS: c(q) = 3.5 q
+            if (pNet > 3.51) {
+              qOptStr = '+∞ (无上界)'; piStr = '+∞'; regime = 'CRS 且 p > MC ⇒ S(p,w) = ∅';
+            } else if (pNet < 3.49) {
+              qOptStr = '0.00 (停产)'; piStr = '0.00'; regime = 'CRS 且 p < MC ⇒ 角点停产';
+              drawPoint(toX(0), toY(0), p.c3, 'q*=0', 8, -10);
+            } else {
+              qOptStr = '[0, +∞) 射线'; piStr = '0.00'; regime = 'CRS 且 p = MC ⇒ 任意产量最优';
+            }
+          } else {
+            // IRS: concave cost, second order condition fails!
+            qOptStr = '0 或 +∞'; piStr = '无内点最大'; regime = 'IRS (MC递减, 二阶条件失效)';
+            drawPoint(toX(0), toY(0), p.err, '局部极小或角点', 8, -10);
+          }
+
+          setHero(
+            '第三章 · 生产者理论',
+            '两阶段利润最大化：max_{q ≥ 0} { p·q − c(w, q) } 与规模报酬判别',
+            '一阶条件 p = MC(q*) = ∂c/∂q，二阶条件 MC′(q*) ≥ 0 (成本函数局部凸)',
+            [
+              { label: '净产出价格 p', val: pNet.toFixed(2), sub: s.tax ? `含税前 ${s.p.toFixed(2)} − 1.00` : '无税收扭曲', color: p.c1 },
+              { label: '最优供给量 q*', val: qOptStr, sub: `齐次次数 r = ${s.r.toFixed(2)}`, color: p.c3 },
+              { label: '最大利润 π(p,w)', val: piStr, sub: 'p·q* − c(w, q*)', color: p.c4 },
+              { label: '二阶条件诊断', val: s.r < 1 ? '满足 (MC′>0)' : (s.r > 1 ? '破坏 (MC′<0)' : '临界 (MC′=0)'), sub: regime, color: s.r < 1 ? p.c3 : p.err }
+            ],
+            [
+              { color: p.c1, text: '总收益射线 R(q) = p·q' },
+              { color: p.c4, text: '总成本曲线 c(w, q) = 3.5 q^(1/r)' },
+              { color: p.c3, text: '最大利润垂直距离 π(p,w)' }
+            ],
+            '绿色垂直双箭头长度即利润 π = pq - c(w,q)，当收益线斜率等于成本切线斜率 (p = MC) 时垂直距离最大',
+            '重要结论：CRS 与 IRS 下完全竞争企业不存在有限正内点供给函数'
+          );
+        }
+      },
+
+      // 4.1 Edgeworth Box
+      v41: {
+        buildControls() {
+          const s = appState.v41;
+          return `
+            <div class="seg-bar">
+              <button class="seg-btn ${s.caseType==='interior'?'active':''}" onclick="updateState('v41','caseType','interior',true)">一般禀赋 E = (0.85, 0.15)</button>
+              <button class="seg-btn ${s.caseType==='note10'?'active':''}" onclick="updateState('v41','caseType','note10',true)">Note 10 算例 ωᴬ=(1,0), ωᴮ=(0,1)</button>
+            </div>
+            <div class="slider-block">
+              <div class="slider-head"><span>相对价格比 p₁ / p₂ (均衡价格 p* = 1.00)</span><span class="val-pill" id="v41_pv">${s.pRatio.toFixed(2)}</span></div>
+              <input type="range" min="0.25" max="2.50" step="0.01" value="${s.pRatio}" oninput="updateState('v41','pRatio',parseFloat(this.value))">
+            </div>
+            <div class="toggles-row">
+              <label class="check-label">
+                <input type="checkbox" ${s.showLens?'checked':''} onchange="updateState('v41','showLens',this.checked,true)">
+                <span>显示帕累托改进透镜区域（优于初始禀赋 E 的集合）</span>
+              </label>
+              <button type="button" class="action-btn" onclick="updateState('v41','pRatio',1.00,true)">一键出清 (p₁/p₂ = 1)</button>
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v41;
+          const padL = 55, padR = 55, padT = 36, padB = 40;
+          const bw = w - padL - padR, bh = h - padT - padB;
+          const toX = v => padL + v * bw;
+          const toY = v => padT + bh - v * bh;
+
+          const E = s.caseType === 'note10' ? { x: 1.0, y: 0.0 } : { x: 0.85, y: 0.15 };
+          const pr = s.pRatio;
+
+          // Agent A: uA = ln x1 + 2 ln x2 => x1A = (1/3)(wA/p), x2A = (2/3)wA
+          const wA = pr * E.x + E.y;
+          const x1A = (1 / 3) * (wA / pr), x2A = (2 / 3) * wA;
+
+          // Agent B: uB = 2 ln x1 + ln x2 => x1B = (2/3)(wB/p), x2B = (1/3)wB
+          const wB = pr * (1 - E.x) + (1 - E.y);
+          const x1B = (2 / 3) * (wB / pr), x2B = (1 / 3) * wB;
+          const x1B_A = 1 - x1B, x2B_A = 1 - x2B;
+
+          const z1 = x1A + x1B - 1;
+          const z2 = x2A + x2B - 1;
+
+          // Box outline
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.5;
+          ctx.strokeRect(padL, padT, bw, bh);
+
+          // Clip interior
+          ctx.save();
+          ctx.beginPath(); ctx.rect(padL, padT, bw, bh); ctx.clip();
+
+          // Pareto improvement lens at E (if interior E)
+          if (s.showLens && s.caseType === 'interior') {
+            const kAE = E.x * E.y * E.y;
+            const kBE = Math.pow(1 - E.x, 2) * (1 - E.y);
+            ctx.fillStyle = 'rgba(124, 58, 237, 0.14)';
+            ctx.beginPath();
+            for (let i = 1; i <= 100; i++) {
+              const xv = i / 100;
+              const yLow = Math.sqrt(kAE / xv);
+              const yHigh = 1 - kBE / Math.pow(1 - xv, 2);
+              if (yHigh > yLow && yLow <= 1 && yHigh >= 0) {
+                ctx.lineTo(toX(xv), toY(Math.min(1, yHigh)));
+              }
+            }
+            for (let i = 100; i >= 1; i--) {
+              const xv = i / 100;
+              const yLow = Math.sqrt(kAE / xv);
+              const yHigh = 1 - kBE / Math.pow(1 - xv, 2);
+              if (yHigh > yLow && yLow <= 1 && yHigh >= 0) {
+                ctx.lineTo(toX(xv), toY(Math.max(0, yLow)));
+              }
+            }
+            ctx.closePath(); ctx.fill();
+          }
+
+          // Contract curve: x2A = 4*x1A / (1 + 3*x1A)
+          ctx.strokeStyle = p.c6; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const xv = i / 100;
+            const yv = (4 * xv) / (1 + 3 * xv);
+            i === 0 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+
+          // IC for A & B
+          const kA = x1A * x2A * x2A;
+          ctx.strokeStyle = p.c1; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 1; i <= 120; i++) {
+            const xv = i / 120, yv = Math.sqrt(kA / xv);
+            if (yv <= 1.05) i === 1 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+          }
+          ctx.stroke();
+
+          const kB = x1B * x1B * x2B;
+          ctx.strokeStyle = p.c3; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 1; i <= 120; i++) {
+            const xb = i / 120, yb = kB / (xb * xb);
+            if (yb <= 1.05) i === 1 ? ctx.moveTo(toX(1 - xb), toY(1 - yb)) : ctx.lineTo(toX(1 - xb), toY(1 - yb));
+          }
+          ctx.stroke();
+
+          // Budget line through E
+          const inter = E.y + pr * E.x;
+          ctx.strokeStyle = p.text; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(toX(-0.2), toY(inter + 0.2 * pr)); ctx.lineTo(toX(1.2), toY(inter - 1.2 * pr)); ctx.stroke();
+
+          // Excess demand arrows
+          const isEq = Math.abs(pr - 1.0) < 0.015;
+          if (!isEq) {
+            drawArrow(toX(x1B_A), toY(x2B_A), toX(x1A), toY(x2B_A), p.err, true, 2);
+            drawArrow(toX(x1A), toY(x2B_A), toX(x1A), toY(x2A), p.err, true, 2);
+          }
+          ctx.restore();
+
+          // Labels & Points
+          ctx.fillStyle = p.c1; ctx.font = '600 11px sans-serif'; ctx.fillText('Oᴬ (0,0)', padL, padT + bh + 22);
+          ctx.fillStyle = p.c3; ctx.textAlign = 'right'; ctx.fillText('Oᴮ (0,0)', padL + bw, padT - 12);
+          ctx.textAlign = 'left';
+
+          drawPoint(toX(E.x), toY(E.y), p.text, 'E', 8, -6);
+          if (isEq) {
+            drawPoint(toX(x1A), toY(x2A), p.c6, 'X* = (1/3, 2/3)', 10, -8);
+          } else {
+            drawPoint(toX(x1A), toY(x2A), p.c1, 'xᴬ', 8, 8);
+            drawPoint(toX(x1B_A), toY(x2B_A), p.c3, 'xᴮ', -8, -8);
+          }
+
+          setHero(
+            '第四章 · 一般均衡与福利',
+            'Edgeworth 盒与纯交换经济瓦尔拉斯均衡',
+            'uᴬ = ln x₁ + 2 ln x₂, uᴮ = 2 ln x₁ + ln x₂ ⇒ 均衡价格 p* = (1, 1), 配置 xᴬ* = (1/3, 2/3)',
+            [
+              { label: '商品 1 超额需求 Z₁(p)', val: (z1>=0?'+':'') + z1.toFixed(3), sub: `x₁ᴬ=${x1A.toFixed(2)}, x₁ᴮ=${x1B.toFixed(2)}`, color: Math.abs(z1)<0.01?p.c3:p.err },
+              { label: '商品 2 超额需求 Z₂(p)', val: (z2>=0?'+':'') + z2.toFixed(3), sub: `x₂ᴬ=${x2A.toFixed(2)}, x₂ᴮ=${x2B.toFixed(2)}`, color: Math.abs(z2)<0.01?p.c3:p.err },
+              { label: '瓦尔拉斯法则 p·Z(p)', val: (pr * z1 + z2).toFixed(4), sub: '恒等于 0 (价值恒等式)', color: p.c1 },
+              { label: '市场出清状态', val: isEq ? '瓦尔拉斯均衡!' : '非均衡错配', sub: isEq ? '第一定理：必在契约曲线上' : '红色箭头为超额需求', color: isEq ? p.c3 : p.err }
+            ],
+            [
+              { color: p.c1, text: '消费者 A 偏好与最优束 xᴬ' },
+              { color: p.c3, text: '消费者 B 偏好与最优束 xᴮ' },
+              { color: p.c6, text: '契约曲线 (Pareto Optimal)', dash: true },
+              { color: p.err, text: '超额需求向量 Z(p)', dash: true }
+            ],
+            '即使初始禀赋位于角点 ωᴬ=(1,0), ωᴮ=(0,1)（Note 10 课堂算例），只要偏好独立且同质，均衡相对价格仍为 1',
+            '福利第一定理：任意竞争均衡自动实现帕累托最优'
+          );
+        }
+      },
+
+      // 4.2 Second Welfare Theorem
+      v42: {
+        buildControls() {
+          const s = appState.v42;
+          return `
+            <div class="slider-block">
+              <div class="slider-head"><span>沿契约曲线指定目标帕累托配置 x̂₁ᴬ ∈ [0.15, 0.85]</span><span class="val-pill" id="v42_xv">${s.targetX.toFixed(2)}</span></div>
+              <input type="range" min="0.15" max="0.85" step="0.01" value="${s.targetX}" oninput="updateState('v42','targetX',parseFloat(this.value))">
+            </div>
+            <div class="toggles-row">
+              <label class="check-label">
+                <input type="checkbox" ${s.nonConvex?'checked':''} onchange="updateState('v42','nonConvex',this.checked,true)">
+                <span>开启非凸偏好反例（消费者 A 偏好凹向原点，支撑线“刺穿”上等值集）</span>
+              </label>
+            </div>
+          `;
+        },
+        draw() {
+          const { w, h } = setupCanvas();
+          const p = palette();
+          const s = appState.v42;
+          const padL = 55, padR = 55, padT = 36, padB = 40;
+          const bw = w - padL - padR, bh = h - padT - padB;
+          const toX = v => padL + v * bw;
+          const toY = v => padT + bh - v * bh;
+
+          // Target Pareto allocation xHat on contract curve x2 = 4x1 / (1 + 3x1)
+          const x1H = s.targetX;
+          const x2H = (4 * x1H) / (1 + 3 * x1H);
+          // Supporting price ratio pHat = MRS_A(xHat) = (1/2) * (x2H / x1H) = 2 / (1 + 3*x1H)
+          const pHat = 2 / (1 + 3 * x1H);
+
+          // Initial endowment E = (0.85, 0.15)
+          const E = { x: 0.85, y: 0.15 };
+          // Lump-sum transfer needed for A (in good 2 units): T = pHat*(x1H - E.x) + (x2H - E.y)
+          const transfer = pHat * (x1H - E.x) + (x2H - E.y);
+
+          ctx.strokeStyle = p.muted; ctx.lineWidth = 1.5;
+          ctx.strokeRect(padL, padT, bw, bh);
+
+          ctx.save();
+          ctx.beginPath(); ctx.rect(padL, padT, bw, bh); ctx.clip();
+
+          // Contract curve
+          ctx.strokeStyle = p.c6; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          for (let i = 0; i <= 100; i++) {
+            const xv = i / 100, yv = (4 * xv) / (1 + 3 * xv);
+            i === 0 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+
+          // Agent B IC through xHat
+          const x1B = 1 - x1H, x2B = 1 - x2H;
+          const kB = x1B * x1B * x2B;
+          ctx.strokeStyle = p.c3; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 1; i <= 120; i++) {
+            const xb = i / 120, yb = kB / (xb * xb);
+            if (yb <= 1.05) i === 1 ? ctx.moveTo(toX(1 - xb), toY(1 - yb)) : ctx.lineTo(toX(1 - xb), toY(1 - yb));
+          }
+          ctx.stroke();
+
+          // Agent A IC through xHat (convex vs non-convex)
+          ctx.strokeStyle = s.nonConvex ? p.err : p.c1; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          if (!s.nonConvex) {
+            const kA = x1H * x2H * x2H;
+            for (let i = 1; i <= 120; i++) {
+              const xv = i / 120, yv = Math.sqrt(kA / xv);
+              if (yv <= 1.05) i === 1 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+            }
+          } else {
+            // Non-convex IC tangent at xHat with slope -pHat: circle-like concave to origin:
+            // Center at (-0.5, -0.5) so normal is (x1H+0.5, x2H+0.5), adjust curve passing through (x1H, x2H) with slope -pHat
+            // Use ellipse: pHat*(x1 - x1H) + (x2 - x2H) = 0.8*(x1 - x1H)^2 => x2 = x2H - pHat*(x1 - x1H) + 0.8*(x1 - x1H)^2
+            for (let i = 0; i <= 120; i++) {
+              const xv = i / 120;
+              const yv = x2H - pHat * (xv - x1H) + 1.4 * Math.pow(xv - x1H, 2);
+              if (yv >= -0.05 && yv <= 1.05) i === 0 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+            }
+          }
+          ctx.stroke();
+
+          // Supporting Hyperplane (Common tangent line through xHat)
+          const inter = x2H + pHat * x1H;
+          ctx.strokeStyle = p.text; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(toX(-0.2), toY(inter + 0.2 * pHat)); ctx.lineTo(toX(1.2), toY(inter - 1.2 * pHat)); ctx.stroke();
+
+          ctx.restore();
+
+          drawPoint(toX(E.x), toY(E.y), p.muted, '原始禀赋 E', 8, 8);
+          drawPoint(toX(x1H), toY(x2H), p.c6, `目标配置 x̂(${x1H.toFixed(2)}, ${x2H.toFixed(2)})`, 8, -10);
+
+          if (s.nonConvex) {
+            // Corner jump point on budget line
+            const xCorner = Math.min(1, inter / pHat);
+            const yCorner = Math.max(0, inter - pHat * xCorner);
+            drawArrow(toX(x1H), toY(x2H), toX(xCorner), toY(yCorner), p.err, false, 2.5);
+            drawPoint(toX(xCorner), toY(yCorner), p.err, 'A 逃逸至角点!', -12, -12);
+          }
+
+          setHero(
+            '第四章 · 一般均衡与福利',
+            '福利经济学第二定理：支撑超平面、一次性转移与非凸反例',
+            '先在契约曲线选定公平目标 x̂ ⇒ 作公切线定出价格 p̂ ⇒ 一次性转移禀赋至新预算线',
+            [
+              { label: '目标帕累托配置 x̂ᴬ', val: `(${x1H.toFixed(2)}, ${x2H.toFixed(2)})`, sub: '任意指定公平分配', color: p.c6 },
+              { label: '支撑价格比 p̂₁/p̂₂', val: pHat.toFixed(2), sub: '公切线斜率绝对值', color: p.c1 },
+              { label: '一次性转移支付 T', val: (transfer>=0?'+':'') + transfer.toFixed(2), sub: '对 A 的净财富转移', color: p.c4 },
+              { label: '市场去中心化结果', val: s.nonConvex ? '失败 (逃逸!)' : '成功实现 x̂', sub: s.nonConvex ? '支撑线刺穿非凸偏好' : '满足凸性假设', color: s.nonConvex ? p.err : p.c3 }
+            ],
+            [
+              { color: p.text, text: '支撑超平面（公切线价格线）' },
+              { color: s.nonConvex ? p.err : p.c1, text: s.nonConvex ? '非凸无差异曲线（向原点凹陷）' : '凸无差异曲线 uᴬ' },
+              { color: p.c6, text: '契约曲线', dash: true }
+            ],
+            s.nonConvex ? '当偏好非凸时，公切线虽然在局部相切，但全局“刺穿”了更优集，导致消费者跳向边界角点' : '政府无需干预价格形成，只需通过一次性总付转移（Lump-sum Transfer）调整初始禀赋即可兼顾公平与效率',
+            '核心条件：凸性假设保证了局部相切即全局最优'
+          );
+        }
+      }
+    };
+
+    // Global Update Dispatcher
+    window.updateState = function(modId, key, val, rebuild = false) {
+      appState[modId][key] = val;
+      if (rebuild) {
+        document.getElementById('controlsDeck').innerHTML = modules[modId].buildControls();
+      } else {
+        // Update slider pill text cleanly
+        const pillMap = {
+          v11: { x: 'v11_xv', eps: 'v11_ev' },
+          v12: { t: 'v12_tv' },
+          v13: { m: 'v13_mv', pRatio: 'v13_pv' },
+          v21: { p1New: 'v21_pv' },
+          v22: { t: 'v22_tv' },
+          v23: { p1New: 'v23_pv' },
+          v31: { q: 'v31_qv' },
+          v32: { r: 'v32_rv', p: 'v32_pv' },
+          v41: { pRatio: 'v41_pv' },
+          v42: { targetX: 'v42_xv' }
+        };
+        const pillId = pillMap[modId]?.[key];
+        if (pillId && document.getElementById(pillId)) {
+          document.getElementById(pillId).textContent = typeof val === 'number' ? (key === 'm' ? val.toFixed(0) : val.toFixed(2)) : val;
+        }
+      }
+      drawActiveModule();
+    };
+
+    function drawActiveModule() {
+      modules[activeId].draw();
+    }
+
+    function switchModule(modId) {
+      activeId = modId;
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.viz === modId);
+      });
+      document.getElementById('controlsDeck').innerHTML = modules[modId].buildControls();
+      drawActiveModule();
+    }
+
+    // Bind Sidebar Navigation
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => switchModule(btn.dataset.viz));
+    });
+
+    // Responsive Resize Observer
+    new ResizeObserver(() => drawActiveModule()).observe(document.querySelector('.canvas-box'));
+
+    // Initial Boot
+    switchModule('v11');
+  </script>
 </body>
 </html>
